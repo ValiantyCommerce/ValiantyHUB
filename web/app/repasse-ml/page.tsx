@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { AlertTriangle, Clock } from "lucide-react";
 import { useApiQuery } from "@/lib/use-api";
+import { useSyncStatus } from "@/lib/use-sync-status";
 import type { RepasseRow, RepassesResponse } from "@/lib/types";
 import { formatCurrencyBRL, formatDate } from "@/lib/format";
 import { Card, CardContent } from "@/components/ui/card";
@@ -18,37 +19,24 @@ import {
 } from "@/components/ui/table";
 import { ApiErrorAlert } from "@/components/shared/api-error-alert";
 import { PageToolbar } from "@/components/shared/page-toolbar";
+import { SyncStatusBanner } from "@/components/shared/sync-status-banner";
 import { StatCard } from "@/components/shared/stat-card";
 
 export default function RepasseMlPage() {
-  // Mesma estrategia "stale-while-revalidate" do DRE/Dashboard: 1a busca
-  // com sync=0 (dado local, instantaneo), depois 1 sincronizacao real
-  // (sync=1) em segundo plano. Continua SEM polling automatico depois
-  // disso - cada sincronizacao pode gastar uma chamada extra na API do
-  // Mercado Pago por pedido pendente. O botao "Sincronizar agora" forca
-  // sync=1 de novo.
-  const [syncFlag, setSyncFlag] = useState<0 | 1>(0);
-  const [syncing, setSyncing] = useState(false);
+  // Desde 21/07/2026 (ver CONTEXT.md): /api/repasses SO le do banco local
+  // - nunca dispara sincronizacao real com a API do Mercado Pago aqui
+  // dentro. A rotina automatica no backend (a cada 5 min, compartilhada
+  // com DRE/Dashboard) e o botao "Sincronizar agora" (useSyncStatus) sao
+  // quem atualiza o banco agora.
   const { data, error, loading, refreshing, fetchedAt, refetch } = useApiQuery<RepassesResponse>(
-    `/api/repasses?limit=30&sync=${syncFlag}`,
-    {
-      onSuccess: () => {
-        setSyncFlag((s) => (s === 1 ? 0 : s));
-        setSyncing(false);
-      },
-    }
+    "/api/repasses?limit=30"
   );
+  const { status: syncStatus, triggering, triggerSync, refresh: refreshSyncStatus } = useSyncStatus();
 
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setSyncing(true);
-    setSyncFlag(1);
-  }, []);
-
-  function handleManualRefresh() {
-    setSyncing(true);
-    setSyncFlag(1);
+  async function handleManualRefresh() {
+    await triggerSync();
     refetch();
+    refreshSyncStatus();
   }
 
   if (loading) return <RepasseLoading />;
@@ -61,18 +49,12 @@ export default function RepasseMlPage() {
     <div className="space-y-5">
       <PageToolbar
         fetchedAt={fetchedAt}
-        refreshing={refreshing}
+        refreshing={refreshing || triggering}
         onRefresh={handleManualRefresh}
-        autoRefreshLabel="sincronizacao manual (nao gasta API sozinho)"
+        autoRefreshLabel="lido do banco local"
       />
 
-      {syncing && (
-        <div className="flex items-center gap-1.5 text-xs text-accent">
-          <span className="size-1.5 animate-pulse rounded-full bg-accent" />
-          Sincronizando com o Mercado Pago em segundo plano — os numeros abaixo ja sao os
-          ultimos salvos, e atualizam sozinhos quando terminar.
-        </div>
-      )}
+      <SyncStatusBanner status={syncStatus} />
 
       {(error || data.aviso_sync) && (
         <Alert variant="warning">

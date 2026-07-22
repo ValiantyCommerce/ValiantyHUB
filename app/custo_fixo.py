@@ -55,6 +55,11 @@ CATEGORIAS = [
      "ajuda": "Desvalorizacao de equipamentos ao longo do tempo. Nao gera saida de caixa "
               "agora, mas deve ser provisionada pra troca futura - por isso fica de fora "
               "do Ponto de Equilibrio Financeiro."},
+    {"id": "reenvio_flex_reembolsado", "label": "Reenvio de pacote Flex (quando o ML reembolsa)",
+     "ajuda": "Quando o Mercado Livre reembolsa o envio Flex, voce paga uma empresa terceira "
+              "pra despachar o pacote de novo. Some aqui o total gasto com isso no mes "
+              "(pedido do usuario, 21/07/2026 - ver CONTEXT.md). Ainda nao ha identificacao "
+              "automatica de quais pedidos tiveram esse caso - o valor e digitado manualmente."},
     {"id": "outros_fixos", "label": "Outros custos fixos",
      "ajuda": "Seguranca, limpeza, manutencao ou qualquer outro gasto fixo nao listado acima."},
 ]

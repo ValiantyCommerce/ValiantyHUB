@@ -69,7 +69,8 @@ Desktop/DRE/
     │   ├── [group]/page.tsx        # Rota dinamica: /financeiro, futuros
     │   │                            grupos — grid com animacao cascata
     │   ├── custo-fixo/page.tsx      # Modulo Custo Fixo (1o item de Financeiro)
-    │   ├── dre/page.tsx             # Modulo DRE
+    │   ├── dre/page.tsx             # Modulo DRE (pedidos)
+    │   ├── dre-mensal/page.tsx       # Modulo DRE Mensal (item 2/3, 21/07/2026)
     │   ├── dashboard/page.tsx        # Modulo Dashboard
     │   └── repasse-ml/page.tsx       # Modulo Repasse ML
     ├── components/
@@ -165,7 +166,8 @@ interface ModuleDefinition {
 }
 ```
 
-Estado atual: `dre`, `dashboard` e `repasse-ml`, todos `status: "active"`.
+Estado atual: `custo-fixo`, `dre`, `dre-mensal`, `dashboard` e
+`repasse-ml`, todos `status: "active"`.
 
 ## Padrao de integracao com o backend
 
@@ -181,37 +183,51 @@ Repasse ML **nao** usa polling automatico de proposito — cada
 sincronizacao pode gastar uma chamada extra na API do Mercado Pago por
 pedido pendente, mesma logica que ja existia na pagina HTML).
 
-### `sync=1` so na 1a carga (corrigido em 20/07/2026 — reclamacao de lentidao)
+### v3 — sincronizacao em background no backend, frontend so consome status (21/07/2026)
 
-`sync=1` no backend dispara uma busca real na API do ML (e, pra pedidos
-ainda pendentes, no Mercado Pago tambem) pra cada pedido — pode levar
-bem mais de um minuto se houver muitos pedidos ainda nao conciliados.
-Isso ja existia na versao HTML (o auto-refresh de 60s la tambem
-re-sincronizava toda vez), mas ficou mais perceptivel no HUB.
+As duas versoes anteriores (`sync=1` toda carga, depois "stale-while-
+revalidate" com `sync=1` so na 1a carga) ainda faziam o **backend**
+disparar uma busca real e SERIAL na API do ML sempre que uma tela era
+aberta - so adiavam ou escondiam a espera, nao eliminavam as chamadas. A
+pedido do usuario (21/07/2026, ver CONTEXT.md "Sincronizacao em
+background"), a arquitetura mudou de raiz:
 
-**Atualizado em 20/07/2026 — v2, "stale-while-revalidate":** mesmo so na
-1a carga, `sync=1` ainda podia deixar a entrada em qualquer pagina lenta
-(usuario relatou "mais de 1 minuto"). Padrao atual no DRE, Dashboard e
-Repasse ML: `syncFlag` comeca em `0` — a 1a busca le so o SQLite local
-(quase instantanea) e mostra esse dado "velho" na hora, sem travar a
-tela. Um `useEffect` de montagem (roda 1x) dispara logo em seguida uma
-sincronizacao real (`syncFlag=1`) **em segundo plano** (`refreshing`, nao
-`loading` — a tela ja esta com dado, so atualiza quando terminar). Um
-estado `syncing` dedicado mostra um aviso discreto ("Sincronizando em
-segundo plano...") enquanto isso roda. `onSuccess` do `useApiQuery` volta
-`syncFlag` pra `0` depois que a sincronizacao real termina. Auto-refresh
-de 60s e trocas de filtro continuam em `sync=0`. O botao "Atualizar
-agora" forca `syncFlag=1` de novo (com o mesmo aviso de "sincronizando").
-Repasse ML segue sem polling automatico depois da sincronizacao inicial
-(so o clique manual dispara outra).
+- O **backend** passou a ter sua propria rotina de sincronizacao
+  (`app/sync_service.py`), independente de qualquer requisicao HTTP: roda
+  automaticamente a cada 5 min (`asyncio.create_task` no `startup` do
+  FastAPI) e sob demanda via `POST /api/sync`. Ela busca varios pedidos em
+  **paralelo** (nao mais serial) e pula pedidos ja totalmente resolvidos
+  (sem gastar API neles de novo) - ver CONTEXT.md pros detalhes de cache e
+  concorrencia.
+- **Todas as rotas GET** (`/api/orders`, `/api/dashboard`,
+  `/api/lobby-kpis`, `/api/repasses`) **nunca mais chamam a API do ML** -
+  so leem o SQLite (sempre instantaneo). O parametro `sync=` continua
+  aceito por compatibilidade mas e ignorado nelas.
+- O **frontend** nao dispara mais sincronizacao nenhuma sozinho. O hook
+  `web/lib/use-sync-status.ts` (`useSyncStatus()`) so consulta
+  `GET /api/sync/status` (polling a cada 15s, nunca chama API do ML) pra
+  mostrar "Dados sincronizados ha X min" (`<SyncStatusBanner>`,
+  `web/components/shared/sync-status-banner.tsx`) e expoe `triggerSync()`
+  (chama `POST /api/sync`, espera terminar) pro botao "Atualizar agora"
+  de cada pagina. Isso substituiu o padrao antigo `syncFlag`/`syncing`
+  que existia em `dre/page.tsx`, `dashboard/page.tsx` e
+  `repasse-ml/page.tsx` (cada pagina disparava sua propria "1a
+  sincronizacao real" via `sync=1` na montagem via `useEffect` - nao faz
+  mais sentido, ja que o backend ignora esse parametro agora).
+- Auto-refresh de 60s (DRE e Dashboard) e trocas de filtro continuam
+  chamando o backend normalmente, so que agora isso e sempre uma leitura
+  pura do banco (rapida por natureza, nao precisa de nenhum tratamento
+  especial).
 
-O modulo Custo Fixo **nao** precisa desse padrao — os endpoints dele
-(`/api/custo-fixo`) so leem/escrevem no SQLite local, nunca chamam a API
-do ML/MP, entao ja sao rapidos por natureza.
+O modulo Custo Fixo continua nao precisando de nada disso — os endpoints
+dele (`/api/custo-fixo`) so leem/escrevem no SQLite local, nunca chamam a
+API do ML/MP.
 
-Se um modulo novo tambem precisar sincronizar com uma API externa lenta,
-seguir o mesmo padrao (`syncFlag` 0→1 em segundo plano, nunca travar a
-1a renderizacao com `sync=1`).
+Se um modulo novo precisar de dado de uma API externa lenta, seguir o
+mesmo padrao: a sincronizacao vive no backend (rotina propria, nao presa
+a nenhuma requisicao HTTP), as rotas GET so leem o banco, e o frontend so
+consome `GET /api/sync/status` + `POST /api/sync` via `useSyncStatus()`
+(reaproveitar o hook existente, nao criar um novo).
 
 ### Endpoints JSON adicionados nesta sessao (aditivos, nao mudam HTML)
 
@@ -223,6 +239,12 @@ seguir o mesmo padrao (`syncFlag` 0→1 em segundo plano, nunca travar a
 | `GET /api/custo-fixo?mes=YYYY-MM` | Custo Fixo | `custo_fixo.calcular_totais/calcular_ponto_equilibrio/ratear_por_produto`, `dashboard.get_dados_do_mes` |
 | `POST /api/custo-fixo` | Custo Fixo | `custo_fixo.calcular_totais`, `storage.save_custo_fixo` — body JSON `{mes_referencia, categorias, extras}` |
 | `GET /api/lobby-kpis?range=7d\|30d\|90d\|12m&sync` | Lobby | `dashboard.get_lobby_data` (novo) — KPIs hoje/7d/30d/YTD com `variacao_pct` vs periodo anterior equivalente + serie diaria do intervalo escolhido. `sync=0` por padrao (diferente de `/api/dashboard`) — o lobby nunca deve esperar sincronizacao real com o ML. |
+| `GET /api/dre-mensal?mes=YYYY-MM` | DRE Mensal + card "Resumo do mes" do Dashboard | `dashboard.get_dre_mensal` (novo, 21/07/2026 — nucleo do DRE do mes, reaproveitado tambem pros meses de comparacao MoM/YoY, sem fallback de historico, diferente de `get_dados_do_mes`). Tambem devolve `meta`/`realizado_vs_meta` (item 3) e `comparacao_mom`/`comparacao_yoy`. So JSON, sem versao HTML. |
+| `POST /api/dre-mensal/meta` | DRE Mensal | `storage.save_meta_mensal` — salva meta de Receita Bruta (R$) e Margem Liquida Final (%) de 1 mes, devolve a mesma resposta de `GET /api/dre-mensal` atualizada. |
+| `GET /api/dre-mensal/export?mes&formato=xlsx\|csv\|pdf` | DRE Mensal | `app/export_service.py` (novo, item 4, 21/07/2026) — reusa `api_dre_mensal()`, so formata o download (`openpyxl`/csv nativo/`reportlab`). `Content-Disposition: attachment`. |
+| `GET /api/orders/export?limit&comp&custom&formato=xlsx\|csv\|pdf` | DRE (pedidos) | `app/export_service.py` — reusa `api_orders()`, mesmo seletor "o que compoe a margem". |
+| `GET /api/sync/status` / `POST /api/sync` / `GET /sync?next=` | Global (banner de sync) | `app/sync_service.py` — ver secao "v3" acima. |
+| `GET /api/alertas/status` / `POST /api/alertas/testar` | Dashboard (card de alerta) | `app/alerts_service.py` (novo, item 5, 21/07/2026) — resumo diario por e-mail (SMTP Gmail) quando ha pedido com margem critica nas ultimas 24h; loop de background separado (`background_alertas_loop`, checa a cada 10 min), desligado por padrao (`ALERTAS_EMAIL_ATIVO=0`). |
 
 Todos testados no sandbox com `TestClient` do FastAPI e pedidos sinteticos
 (2 SKUs, 1 pago, 1 cancelado) antes de aplicar — os totais batem com o
@@ -384,8 +406,31 @@ o estado costuma estar correto mesmo com o warning — so limpar os
   modulos com o backend rodando e dados reais do Mercado Livre — o que foi
   validado ate agora usou pedidos sinteticos via `TestClient`, nao a
   interface renderizada com dado real.
-- `/custo-fixo` e `/erp` continuam existindo so como paginas HTML no
-  backend — nao viraram modulo do HUB ainda. Podem ser pedidos como modulo
-  novo quando fizer sentido (seguindo a regra de ouro acima).
+- **Sincronizacao em background (21/07/2026)**: os arquivos novos do
+  frontend (`web/lib/use-sync-status.ts`,
+  `web/components/shared/sync-status-banner.tsx`) e os 3 modulos que os
+  usam (`dre/page.tsx`, `dashboard/page.tsx`, `repasse-ml/page.tsx`) so
+  foram validados por leitura de codigo - o `npm install`/`npm run build`
+  nao rodou nesta sessao (mesma limitacao do item acima). Rodar
+  `npm run build` (ou `npm run dev` + abrir cada modulo) local pra
+  confirmar que compila sem erro de TypeScript e que o botao "Atualizar
+  agora"/"Sincronizar agora" e o texto "Dados sincronizados ha X min"
+  aparecem corretamente.
+- **DRE Mensal + reembolso + MoM/YoY/metas (21/07/2026)**: mesma ressalva
+  acima pros arquivos novos `web/app/dre-mensal/page.tsx`,
+  `web/components/shared/variacao-badge.tsx`, e pro card "Resumo do mes"
+  adicionado em `web/app/dashboard/page.tsx` - so validados por leitura de
+  codigo + os testes do backend (`TestClient`), nao por build/render real.
+- `/erp` continua existindo so como pagina HTML no backend — nao virou
+  modulo do HUB ainda (`/custo-fixo` ja virou, ver `modules-registry.ts`).
+  Pode ser pedido como modulo novo quando fizer sentido (regra de ouro
+  acima).
+- **Itens 4/5/6 do modulo financeiro (21/07/2026)**: exportar DRE
+  (`ExportButton`, `web/lib/number-input.ts` reaproveitado), card de
+  alerta de margem critica no Dashboard, e o campo de aliquota de imposto
+  em `/custo-fixo` - mesma ressalva de sempre: validados por leitura de
+  codigo + testes de backend (`TestClient`, SMTP mockado), nao por
+  build/render real no navegador. Rodar `npm run build` e conferir
+  visualmente.
 - Shopee, TikTok Shop, Inter: aguardando credenciais e pedido explicito do
   usuario antes de qualquer codigo.

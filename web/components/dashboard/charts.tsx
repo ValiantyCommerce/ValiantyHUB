@@ -51,6 +51,8 @@ export function ComposicaoChart({ data }: { data: ComposicaoFinanceira }) {
       "Comissao ML": data.comissao_ml,
       "Frete liquido": data.frete_liquido,
       "Custo Produto": data.custo_produto,
+      "Taxas MP extra": data.taxas_mp_extra,
+      Reembolsos: data.reembolsos,
       Imposto: data.imposto,
       "Lucro Liquido": data.lucro_liquido,
     },
@@ -69,6 +71,8 @@ export function ComposicaoChart({ data }: { data: ComposicaoFinanceira }) {
           <Bar dataKey="Comissao ML" stackId="s" fill={CHART_COLORS.comissao} />
           <Bar dataKey="Frete liquido" stackId="s" fill={CHART_COLORS.frete} />
           <Bar dataKey="Custo Produto" stackId="s" fill={CHART_COLORS.custoProduto} />
+          <Bar dataKey="Taxas MP extra" stackId="s" fill={CHART_COLORS.taxasMpExtra} />
+          <Bar dataKey="Reembolsos" stackId="s" fill={CHART_COLORS.reembolsos} />
           <Bar dataKey="Imposto" stackId="s" fill={CHART_COLORS.imposto} />
           <Bar dataKey="Lucro Liquido" stackId="s" fill={CHART_COLORS.lucro} radius={[0, 4, 4, 0]} />
         </BarChart>
@@ -78,6 +82,8 @@ export function ComposicaoChart({ data }: { data: ComposicaoFinanceira }) {
           ["Comissao ML", data.comissao_ml, CHART_COLORS.comissao],
           ["Frete liquido", data.frete_liquido, CHART_COLORS.frete],
           ["Custo Produto", data.custo_produto, CHART_COLORS.custoProduto],
+          ["Taxas MP extra", data.taxas_mp_extra, CHART_COLORS.taxasMpExtra],
+          ["Reembolsos", data.reembolsos, CHART_COLORS.reembolsos],
           ["Imposto", data.imposto, CHART_COLORS.imposto],
           ["Lucro Liquido", data.lucro_liquido, CHART_COLORS.lucro],
         ].map(([label, val, color]) => (

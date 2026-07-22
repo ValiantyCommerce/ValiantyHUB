@@ -79,7 +79,30 @@ def _linha_extra(i, nome, valor):
 N_EXTRAS = 5
 
 
-def _form_html(mes: str, registro: dict, extras: list):
+def _campo_aliquota(valor, efetiva_pct, origem, mes_fallback_usado):
+    valor_fmt = "" if valor is None else f"{valor:g}"
+    origem_label = {
+        "salvo": "cadastrada pra este mes",
+        "fallback": f"herdada de {_label_mes(mes_fallback_usado)} (nenhuma cadastrada pra este mes)",
+        "padrao_env": "padrao fixo do sistema (TAX_RATE no .env) - nenhuma aliquota cadastrada ainda",
+    }.get(origem, origem)
+    return (
+        "<div style='margin:14px 0;padding:12px;border:1px solid #ddd;border-radius:8px;max-width:420px'>"
+        "<label style='display:block;font-weight:bold'>Aliquota efetiva de imposto (%)</label>"
+        "<div style='font-size:0.8em;color:#666;margin-bottom:4px'>"
+        "Alicota REAL que voce paga (Simples Nacional/MEI) - nao e mais fixa em 4%: "
+        "depende da sua receita acumulada dos ultimos 12 meses (RBT12). Confirme com seu "
+        "contador ou no DAS mais recente. Deixe em branco pra continuar usando a que ja "
+        "esta valendo (ver abaixo).</div>"
+        f"<input type='number' step='0.01' min='0' max='100' name='aliquota_imposto_pct' "
+        f"value='{valor_fmt}' placeholder='ex: 4.92' style='width:120px' /> %"
+        f"<div style='font-size:0.8em;color:#666;margin-top:6px'>"
+        f"Em uso agora pra este mes: <b>{efetiva_pct:.2f}%</b> ({origem_label})</div>"
+        "</div>"
+    )
+
+
+def _form_html(mes: str, registro: dict, extras: list, aliquota_resolvida: dict):
     registro = registro or {}
     extras = extras or []
     campos = "".join(_campo(cat, registro.get(cat["id"])) for cat in custo_fixo.CATEGORIAS)
@@ -92,12 +115,20 @@ def _form_html(mes: str, registro: dict, extras: list):
             linhas_extras.append(_linha_extra(i + 1, "", None))
     extras_html = "".join(linhas_extras)
 
+    aliquota_html = _campo_aliquota(
+        registro.get("aliquota_imposto_pct"),
+        aliquota_resolvida["aliquota_pct"],
+        aliquota_resolvida["origem"],
+        aliquota_resolvida["mes_fallback_usado"],
+    )
+
     return (
         f"<form method='post' action='/custo-fixo/calcular'>"
         f"<input type='hidden' name='mes_referencia' value='{mes}' />"
         "<div style='display:grid;grid-template-columns:1fr 1fr;gap:0 32px;max-width:900px'>"
         f"{campos}"
         "</div>"
+        f"{aliquota_html}"
         "<h3 style='margin-top:20px'>Outros gastos fixos (opcional)</h3>"
         "<div style='max-width:500px'>"
         f"{extras_html}"
@@ -241,7 +272,8 @@ def custo_fixo_page(mes: str = None):
 
     extras = json.loads(registro["extras_json"]) if registro and registro.get("extras_json") else []
 
-    form_html = _form_html(mes, registro, extras)
+    aliquota_resolvida = storage.resolver_aliquota_imposto_detalhado(mes)
+    form_html = _form_html(mes, registro, extras, aliquota_resolvida)
     seletor = _seletor_mes(mes)
 
     ja_calculado_neste_mes = storage.get_custo_fixo(mes) is not None
@@ -298,8 +330,11 @@ async def custo_fixo_calcular(request: Request):
         if nome or valor:
             extras.append({"nome": nome or "Outro gasto", "valor": valor})
 
+    aliquota_raw = (form.get("aliquota_imposto_pct") or "").strip()
+    aliquota_imposto_pct = float(aliquota_raw) if aliquota_raw else None
+
     totais = custo_fixo.calcular_totais(categorias, extras)
-    storage.save_custo_fixo(mes_referencia, categorias, extras, totais)
+    storage.save_custo_fixo(mes_referencia, categorias, extras, totais, aliquota_imposto_pct)
 
     return RedirectResponse(url=f"/custo-fixo?mes={mes_referencia}", status_code=303)
 
@@ -321,6 +356,11 @@ class CustoFixoPayload(BaseModel):
     mes_referencia: str
     categorias: Dict[str, float]
     extras: List[ExtraLine] = []
+    # Aliquota efetiva de imposto do mes, em % (item 6 do modulo
+    # financeiro, 21/07/2026 - ver CONTEXT.md). None = nao mexe (mantem o
+    # que ja estava salvo ou cai no fallback, ver storage.resolver_
+    # aliquota_imposto).
+    aliquota_imposto_pct: float | None = None
 
 
 def _montar_resposta_json(mes: str) -> dict:
@@ -373,6 +413,14 @@ def _montar_resposta_json(mes: str) -> dict:
             "total_pedidos_historico": dados_mes["total_pedidos_historico"],
         }
 
+    # Aliquota efetiva de imposto (item 6, 21/07/2026): mostra o valor
+    # REALMENTE usado pro DRE desse mes (cadastrado nesse mes, ou herdado
+    # do ultimo mes com aliquota preenchida, ou o TAX_RATE fixo do .env),
+    # junto com de onde ele veio - pra deixar claro na tela qual numero
+    # esta valendo, sem duplicar a logica de resolver_aliquota_imposto.
+    aliquota_cadastrada_mes = registro_mes.get("aliquota_imposto_pct") if registro_mes else None
+    aliquota_resolvida = storage.resolver_aliquota_imposto_detalhado(mes)
+
     return {
         "mes": mes,
         "mes_label": _label_mes(mes),
@@ -383,6 +431,10 @@ def _montar_resposta_json(mes: str) -> dict:
         "mes_fallback_usado": mes_fallback_usado,
         "ja_calculado_neste_mes": ja_calculado_neste_mes,
         "resultado": resultado,
+        "aliquota_imposto_pct": aliquota_cadastrada_mes,
+        "aliquota_imposto_efetiva_pct": aliquota_resolvida["aliquota_pct"],
+        "aliquota_imposto_origem": aliquota_resolvida["origem"],
+        "aliquota_imposto_mes_fallback_usado": aliquota_resolvida["mes_fallback_usado"],
     }
 
 
@@ -410,7 +462,9 @@ def api_custo_fixo_post(payload: CustoFixoPayload):
             if (e.nome and e.nome.strip()) or e.valor
         ]
         totais = custo_fixo.calcular_totais(categorias, extras)
-        storage.save_custo_fixo(payload.mes_referencia, categorias, extras, totais)
+        storage.save_custo_fixo(
+            payload.mes_referencia, categorias, extras, totais, payload.aliquota_imposto_pct
+        )
         return _montar_resposta_json(payload.mes_referencia)
     except Exception:
         return JSONResponse(

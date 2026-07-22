@@ -12,10 +12,10 @@ from datetime import datetime
 from fastapi import APIRouter, Query
 from fastapi.responses import HTMLResponse, JSONResponse
 
-from . import erp, ml_client, storage
+from . import sync_service
 from .dashboard import PERIODOS_GRAFICO, RANGE_DIAS_LOBBY, get_dashboard_data, get_lobby_data
-from .dre import classify_margem, extract_order_financials
-from .orders import MARGEM_CORES, MARGEM_LABELS, _fmt
+from .dre import classify_margem
+from .orders import MARGEM_CORES, MARGEM_LABELS, _fmt, _fmt_sync_status
 
 router = APIRouter()
 
@@ -58,6 +58,8 @@ def _grafico_composicao(composicao):
         ("Comissao ML", composicao["comissao_ml"], "#c0392b"),
         ("Frete liquido", composicao["frete_liquido"], "#e67e22"),
         ("Custo Produto", composicao["custo_produto"], "#8e44ad"),
+        ("Taxas MP extra", composicao.get("taxas_mp_extra", 0), "#d35400"),
+        ("Reembolsos", composicao.get("reembolsos", 0), "#e74c3c"),
         ("Imposto", composicao["imposto"], "#7f8c8d"),
         ("Lucro Liquido", composicao["lucro_liquido"], "#1a7f37"),
     ]
@@ -198,22 +200,6 @@ def dashboard_page(limit: int = Query(50, le=50), periodo: str = Query("30d")):
     if periodo not in PERIODOS_GRAFICO:
         periodo = "30d"
 
-    aviso_atualizacao = ""
-    try:
-        me = ml_client.get_me()
-        seller_id = me["id"]
-        search = ml_client.search_orders(seller_id, limit=limit)
-        product_costs = erp.load_product_costs()
-        for order in search.get("results", []):
-            existing = storage.get_order_dre(order.get("id"))
-            d = extract_order_financials(order, product_costs, existing_dre=existing)
-            storage.save_order_dre(d)
-    except Exception as exc:
-        aviso_atualizacao = (
-            "<p style='color:#a60'>Nao consegui atualizar com os pedidos mais recentes agora "
-            f"({exc}). Mostrando o que ja esta salvo no historico.</p>"
-        )
-
     try:
         data = get_dashboard_data(periodo)
     except Exception:
@@ -288,14 +274,13 @@ def dashboard_page(limit: int = Query(50, le=50), periodo: str = Query("30d")):
         else "<p>Ainda sem dados suficientes pro ranking.</p>"
     )
 
-    agora = datetime.now().strftime("%d/%m/%Y %H:%M:%S")
     return HTMLResponse(
         "<head><meta http-equiv='refresh' content='60'>"
         "<script src='https://cdn.jsdelivr.net/npm/chart.js'></script></head>"
         "<h1>Dashboard DRE</h1>"
-        f"<p style='color:#666'>Atualizado em {agora} - recarrega sozinho a cada 60s. "
+        f"<p style='color:#666'>{_fmt_sync_status()} - lido direto do banco local "
+        "(instantaneo); recarrega sozinho a cada 60s so relendo o banco. "
         f"Historico total: {data['total_pedidos_historico']} pedido(s) pagos.</p>"
-        f"{aviso_atualizacao}"
         f"{alerta_criticos}"
         f"<div style='display:flex;gap:16px;margin:16px 0;flex-wrap:wrap'>{cards}</div>"
         f"{seletor}"
@@ -305,42 +290,26 @@ def dashboard_page(limit: int = Query(50, le=50), periodo: str = Query("30d")):
         "<p style='margin-top:16px'><a href='/orders'>Ver tabela de pedidos</a> | "
         "<a href='/erp'>Atualizar custos do ERP</a> | "
         "<a href='/custo-fixo'>Custo Fixo e Ponto de Equilibrio</a> | "
-        f"<a href='/dashboard?limit={limit}&periodo={periodo}'>Atualizar agora</a></p>"
+        f"<a href='/sync?next=/dashboard%3Flimit%3D{limit}%26periodo%3D{periodo}'>Sincronizar agora com o Mercado Livre</a></p>"
     )
 
 
 @router.get("/api/dashboard")
-def api_dashboard(limit: int = Query(50, le=50), periodo: str = Query("30d"), sync: int = Query(1)):
+def api_dashboard(limit: int = Query(50, le=50), periodo: str = Query("30d"), sync: int = Query(0)):
     """Mesmos dados de /dashboard em JSON, pro modulo /dashboard do HUB
     (Next.js) consumir. Reaproveita get_dashboard_data() sem alterar nenhuma
     logica de calculo - so serializa o que a pagina HTML ja usa.
 
-    `sync=1` (default) tenta atualizar o historico com os pedidos mais
-    recentes da API do ML antes de agregar, igual /dashboard faz. Se a
-    sincronizacao falhar (rede, token expirado etc.), NAO derruba o
-    endpoint - devolve os dados agregados que ja estao salvos no banco e
-    avisa em `aviso_atualizacao`, pro frontend mostrar isso de forma visivel
-    em vez de esconder que o dado pode estar desatualizado.
+    Desde 21/07/2026 (ver CONTEXT.md): NUNCA chama a API do ML aqui dentro
+    - so agrega o que ja esta salvo no banco (instantaneo). O parametro
+    `sync` continua aceito por compatibilidade com chamadas antigas, mas e
+    ignorado: quem atualiza o banco agora e sempre app/sync_service.py
+    (rotina automatica a cada 5 min + POST /api/sync do botao "Atualizar
+    agora"). O campo `sync_status` do retorno traz ha quanto tempo foi a
+    ultima sincronizacao real, pro frontend mostrar isso.
     """
     if periodo not in PERIODOS_GRAFICO:
         periodo = "30d"
-
-    aviso_atualizacao = None
-    if sync:
-        try:
-            me = ml_client.get_me()
-            seller_id = me["id"]
-            search = ml_client.search_orders(seller_id, limit=limit)
-            product_costs = erp.load_product_costs()
-            for order in search.get("results", []):
-                existing = storage.get_order_dre(order.get("id"))
-                d = extract_order_financials(order, product_costs, existing_dre=existing)
-                storage.save_order_dre(d)
-        except Exception as exc:
-            aviso_atualizacao = (
-                f"Nao consegui atualizar com os pedidos mais recentes agora ({exc}). "
-                "Mostrando o que ja esta salvo no historico."
-            )
 
     try:
         data = get_dashboard_data(periodo)
@@ -351,7 +320,8 @@ def api_dashboard(limit: int = Query(50, le=50), periodo: str = Query("30d"), sy
         )
 
     return {
-        "aviso_atualizacao": aviso_atualizacao,
+        "aviso_atualizacao": None,
+        "sync_status": sync_service.get_status(),
         "atualizado_em": datetime.now().isoformat(),
         **data,
     }
@@ -363,32 +333,12 @@ def api_lobby_kpis(rng: str = Query("30d", alias="range"), sync: int = Query(0))
     periodo anterior equivalente, mais a serie diaria de faturamento e
     pedidos/ticket medio do intervalo escolhido no seletor do grafico.
 
-    `sync=0` por padrao (diferente de /api/dashboard) - o lobby e a
-    primeira tela que a pessoa ve depois de abrir o HUB, entao NUNCA deve
-    esperar uma sincronizacao real com a API do ML. Ele sempre le o que ja
-    esta salvo localmente; sincronizar fica a cargo de quem abrir um modulo
-    especifico (DRE/Dashboard/Repasse ML), que ja fazem isso sozinhos em
-    segundo plano.
+    Sempre le so o que ja esta salvo localmente (nunca chama a API do ML) -
+    o parametro `sync` e aceito por compatibilidade mas ignorado, pelo
+    mesmo motivo de /api/dashboard acima.
     """
     if rng not in RANGE_DIAS_LOBBY:
         rng = "30d"
-
-    aviso_atualizacao = None
-    if sync:
-        try:
-            me = ml_client.get_me()
-            seller_id = me["id"]
-            search = ml_client.search_orders(seller_id, limit=50)
-            product_costs = erp.load_product_costs()
-            for order in search.get("results", []):
-                existing = storage.get_order_dre(order.get("id"))
-                d = extract_order_financials(order, product_costs, existing_dre=existing)
-                storage.save_order_dre(d)
-        except Exception as exc:
-            aviso_atualizacao = (
-                f"Nao consegui atualizar com os pedidos mais recentes agora ({exc}). "
-                "Mostrando o que ja esta salvo no historico."
-            )
 
     try:
         data = get_lobby_data(rng)
@@ -399,7 +349,8 @@ def api_lobby_kpis(rng: str = Query("30d", alias="range"), sync: int = Query(0))
         )
 
     return {
-        "aviso_atualizacao": aviso_atualizacao,
+        "aviso_atualizacao": None,
+        "sync_status": sync_service.get_status(),
         "atualizado_em": datetime.now().isoformat(),
         **data,
     }

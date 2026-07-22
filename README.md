@@ -1,77 +1,85 @@
-# ML DRE - Etapa 1: Autenticacao
+# Valianty HUB
 
-## O que essa etapa faz
-Sobe um servidor FastAPI local com:
-- `GET /` - pagina inicial, mostra se ja esta conectado ao Mercado Livre
-- `GET /login` - gera o link de autorizacao do ML (OAuth2 + PKCE)
-- `GET /finish` + `POST /finish` - formulario manual: voce cola a URL de
-  retorno do ML e o sistema troca o `code` por `access_token`/`refresh_token`
-- `GET /callback` - alternativa automatica, pronta pra quando voce tiver
-  um dominio HTTPS proprio como redirect_uri
+Painel financeiro automatizado pro Mercado Livre: DRE por pedido, DRE
+consolidado mensal, custo fixo/ponto de equilíbrio, conciliação de
+repasses (Mercado Pago), dashboard com gráficos, exportação de relatórios
+e alerta diário de margem crítica por e-mail. Roda 100% local, sem
+deploy em servidor.
 
-Os tokens ficam salvos em SQLite local (`data/dre.db`) e sao renovados
-sozinhos pela funcao `get_valid_access_token()` em `app/auth.py`, que as
-proximas etapas vao usar pra chamar a API de pedidos.
+> Este README é só o ponto de entrada rápido. Para o histórico completo
+> de decisões de negócio, fórmulas do DRE e descobertas da API do
+> Mercado Livre/Mercado Pago, ver **`CONTEXT.md`**. Para a arquitetura
+> do sistema (backend + frontend, convenções, como adicionar um módulo
+> novo), ver **`ARCHITECTURE.md`**.
 
-## Por que o fluxo de login e manual (colar URL)?
+## Stack
 
-O Mercado Livre exige uma Redirect URI HTTPS valida e cadastrada no
-DevCenter. Como voce ainda nao tem um dominio HTTPS proprio disponivel
-(o hrbombas.com.br nao pode ser usado agora), a Redirect URI aponta pra
-um placeholder publico e neutro: `https://httpbin.org/get`. Essa pagina
-so devolve os parametros da URL na tela - nao precisa ser sua, nao
-precisa de servidor rodando, so precisa ser HTTPS.
-
-Fluxo:
-1. Voce acessa `/login` e clica no link de autorizacao.
-2. Autoriza sua conta ML.
-3. O ML te redireciona pra `https://httpbin.org/get?code=...&state=...`.
-4. Voce copia a URL inteira da barra de enderecos.
-5. Cola em `/finish` e clica em "Concluir login".
-6. O sistema troca o `code` por tokens e salva no banco.
-
-Quando voce tiver um dominio HTTPS proprio, basta trocar `ML_REDIRECT_URI`
-no `.env` pra `https://seudominio.com.br/callback`, cadastrar a mesma URL
-no DevCenter, e o login passa a ser automatico via `/callback` (o codigo
-ja esta pronto pra isso).
-
-## Pre-requisitos
-1. Aplicacao ja criada no DevCenter do Mercado Livre (voce ja tem).
-2. No DevCenter, va em "Configuracoes e permissoes" e configure o campo
-   **Callback URL** exatamente como: `https://httpbin.org/get`
-3. Confirme que "Use PKCE" esta habilitado (o codigo ja usa PKCE).
+| Serviço | Stack | Porta |
+|---|---|---|
+| Backend | Python 3.13 + FastAPI + SQLite | 8000 |
+| Frontend (HUB) | Next.js 16 (App Router) + TypeScript + Tailwind v4 | 3000 |
 
 ## Setup
+
+**Backend:**
 ```bash
-cd ml-dre
-python3 -m venv venv
-source venv/bin/activate   # Windows: venv\Scripts\activate
-pip install -r requirements.txt
+cd Desktop\DRE
+venv\Scripts\python.exe -m pip install -r requirements.txt
 ```
 
-O arquivo `.env` ja vem preenchido com seu App ID e Client Secret. Se
-precisar recriar, copie de `.env.example`.
+Copie `.env.example` para `.env` e preencha (credenciais do Mercado
+Livre já vêm preenchidas no seu `.env` local - ver comentários no
+`.env.example` para o que cada variável faz, inclusive as opcionais de
+alerta por e-mail).
+
+**Frontend:**
+```bash
+cd Desktop\DRE\web
+npm install
+```
 
 ## Rodar
+
 ```bash
-uvicorn app.main:app --reload
+# Terminal 1 - backend
+cd Desktop\DRE
+venv\Scripts\python.exe -m uvicorn app.main:app --reload
+
+# Terminal 2 - frontend
+cd Desktop\DRE\web
+npm run dev
 ```
 
-Abra http://localhost:8000, clique em "Conectar com Mercado Livre" e
-siga o fluxo de 2 passos (login -> colar URL em /finish).
+Abrir `http://localhost:3000` (o HUB). O backend em `http://localhost:8000`
+precisa estar rodando - sem ele, cada módulo mostra um alerta visível de
+"backend indisponível".
 
-## O que ja foi testado
-- Servidor sobe sem erros (`/` responde 200)
-- `/login` gera a URL de autorizacao correta com client_id, redirect_uri
-  e parametros PKCE
-- `/finish` trata corretamente: state invalido/expirado, URL sem code/state,
-  e state valido (sem derrubar o servidor)
-- A troca de code por token realmente chama `https://api.mercadolibre.com/oauth/token`
-  (validado ate a chamada de rede; a troca completa com code real depende
-  de voce fazer o login de verdade, que so pode ser testado com sua conta)
+Primeira vez: conectar a conta do Mercado Livre em
+`http://localhost:8000/login`.
 
-## Proximas etapas
-2. Consumir a API de pedidos (orders) do ML
-3. Ler custo do produto de um CSV exportado do ERP
-4. Calcular o DRE por pedido e salvar no banco
-5. Dashboard web em tempo real
+## Módulos (grupo Financeiro)
+
+- **Custo Fixo** (`/custo-fixo`) - calculadora de custo fixo mensal,
+  ponto de equilíbrio (contábil/financeiro) e rateio por produto.
+- **DRE** (`/dre`) - tabela de pedidos com DRE completo por venda,
+  seletor de "o que compõe a margem exibida", exportável (Excel/CSV/PDF).
+- **DRE Mensal** (`/dre-mensal`) - DRE consolidado do mês (formato
+  contábil Receita Bruta → Deduções → Lucro Líquido), comparação com o
+  mês anterior e com o mesmo mês do ano passado, meta de margem,
+  exportável.
+- **Dashboard** (`/dashboard`) - KPIs, gráficos (composição, margem,
+  Pareto/ABC, canal de envio, dispersão), ranking de produtos, resumo do
+  DRE Mensal e status do alerta de margem crítica.
+- **Repasse ML** (`/repasse-ml`) - conciliação de repasses com o Mercado
+  Pago: valor líquido recebido, status/data de liberação, alerta de
+  prazo de entrega estourado.
+
+Sincronização com a API do Mercado Livre roda sozinha em background no
+backend (a cada 5 min) - as telas sempre leem do banco local, nunca
+esperam uma chamada de API pra abrir.
+
+## Estado do projeto
+
+Ver a seção "Status" no final de `CONTEXT.md` para o que já foi
+confirmado com dados reais do usuário vs. o que ainda está pendente de
+confirmação.

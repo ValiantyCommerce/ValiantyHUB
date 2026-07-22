@@ -35,6 +35,7 @@ export interface OrderDre {
   margem_status: MargemStatus | null;
   items: OrderItem[];
   taxas_mp_extra: number | null;
+  valor_reembolsado: number | null;
   conciliacao_erro: string | null;
   outros_charges_nao_classificados: unknown[];
   custo_fixo_rateado: number | null;
@@ -85,6 +86,8 @@ export interface ComposicaoFinanceira {
   comissao_ml: number;
   frete_liquido: number;
   custo_produto: number;
+  taxas_mp_extra: number;
+  reembolsos: number;
   imposto: number;
   lucro_liquido: number;
   pedidos: number;
@@ -250,6 +253,79 @@ export interface CustoFixoResultado {
   total_pedidos_historico: number;
 }
 
+export interface DreMensalLinhas {
+  receita_bruta: number;
+  comissao_ml: number;
+  frete_liquido: number;
+  taxas_mp_extra: number;
+  reembolsos: number;
+  custo_produto: number;
+  imposto: number;
+  lucro_operacional: number;
+  margem_operacional_pct: number | null;
+  custo_fixo_total: number;
+  lucro_liquido_final: number;
+  margem_final_pct: number | null;
+}
+
+export interface DreMensalMeta {
+  receita_bruta: number | null;
+  /** Meta de margem liquida final, em % (nao R$) - decisao do usuario em
+   * 21/07/2026: comparar R$ de lucro entre meses de faturamento diferente
+   * nao fazia sentido; % de margem e o que ele acompanha de verdade. */
+  margem_liquida_pct: number | null;
+  origem: "salvo" | "fallback" | "vazio";
+  mes_fallback_usado: string | null;
+}
+
+export interface DreMensalRealizadoVsMeta {
+  receita_pct: number | null;
+  receita_atingida: boolean | null;
+  /** Diferenca em pontos percentuais entre a margem realizada e a meta
+   * (positivo = acima da meta). */
+  margem_diferenca_pp: number | null;
+  margem_atingida: boolean | null;
+}
+
+export interface DreMensalComparacao {
+  mes: string;
+  mes_label: string;
+  tem_dados: boolean;
+  receita_bruta: number | null;
+  lucro_liquido_final: number | null;
+  variacao_receita_pct: number | null;
+  variacao_lucro_pct: number | null;
+}
+
+export interface DreMensalResponse {
+  mes: string;
+  mes_label: string;
+  mes_anterior: string;
+  mes_proximo: string;
+  mes_atual_calendario: string;
+  tem_vendas_no_mes: boolean;
+  pedidos_no_mes: number;
+  dre: DreMensalLinhas;
+  custo_fixo_indisponivel: boolean;
+  custo_fixo_mes_usado: string | null;
+  custo_fixo_e_fallback: boolean;
+  meta: DreMensalMeta;
+  realizado_vs_meta: DreMensalRealizadoVsMeta;
+  comparacao_mom: DreMensalComparacao;
+  comparacao_yoy: DreMensalComparacao;
+}
+
+export interface AlertasStatus {
+  ativo: boolean;
+  configurado: boolean;
+  horario_configurado: string;
+  email_destino: string | null;
+  ultimo_resumo_enviado_em: string | null;
+  ultimo_resumo_ok: boolean | null;
+  ultimo_resumo_erro: string | null;
+  ultimo_resumo_qtd_criticos: number | null;
+}
+
 export interface CustoFixoResponse {
   mes: string;
   mes_label: string;
@@ -260,4 +336,12 @@ export interface CustoFixoResponse {
   mes_fallback_usado: string | null;
   ja_calculado_neste_mes: boolean;
   resultado: CustoFixoResultado | null;
+  /** Aliquota efetiva de imposto (item 6, 21/07/2026) - ver CONTEXT.md.
+   * 'aliquota_imposto_pct' e o que foi CADASTRADO pra este mes (null se
+   * nenhum); 'aliquota_imposto_efetiva_pct' e o que esta REALMENTE em uso
+   * no DRE (com fallback ja resolvido). */
+  aliquota_imposto_pct: number | null;
+  aliquota_imposto_efetiva_pct: number;
+  aliquota_imposto_origem: "salvo" | "fallback" | "padrao_env";
+  aliquota_imposto_mes_fallback_usado: string | null;
 }

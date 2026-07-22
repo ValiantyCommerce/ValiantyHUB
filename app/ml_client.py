@@ -84,3 +84,33 @@ def get_payment(payment_id) -> dict:
     /debug/payment/{order_id} pra validar com um pedido real antes de
     depender disso em qualquer calculo."""
     return _get(f"/v1/payments/{payment_id}", base=settings.MP_API_BASE)
+
+
+# --- Versoes assincronas (usadas so pela sincronizacao em background, pra
+# paralelizar as chamadas de varios pedidos ao mesmo tempo em vez de uma
+# de cada vez. As funcoes sincronas acima continuam existindo e sendo
+# usadas pelas rotas de debug e por sincronizacoes manuais de 1 pedido so -
+# ver ARCHITECTURE.md / CONTEXT.md, secao de sincronizacao em background) ---
+
+async def _get_async(client: "httpx.AsyncClient", path: str, params: dict = None, extra_headers: dict = None, base: str = None) -> dict:
+    url = f"{base or settings.ML_API_BASE}{path}"
+    resp = await client.get(url, headers=_headers(extra_headers), params=params, timeout=20)
+    if resp.status_code != 200:
+        raise MLApiError(resp.status_code, resp.text, url)
+    return resp.json()
+
+
+async def async_get_shipment_costs(client, shipment_id) -> dict:
+    return await _get_async(client, f"/shipments/{shipment_id}/costs", extra_headers={"x-format-new": "true"})
+
+
+async def async_get_shipment(client, shipment_id) -> dict:
+    return await _get_async(client, f"/shipments/{shipment_id}")
+
+
+async def async_get_shipment_lead_time(client, shipment_id) -> dict:
+    return await _get_async(client, f"/shipments/{shipment_id}", extra_headers={"x-format-new": "true"})
+
+
+async def async_get_payment(client, payment_id) -> dict:
+    return await _get_async(client, f"/v1/payments/{payment_id}", base=settings.MP_API_BASE)

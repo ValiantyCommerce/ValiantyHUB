@@ -35,6 +35,20 @@ class Settings:
     # usar so o upload manual.
     ERP_SOURCE_PATH: str = os.getenv("ERP_SOURCE_PATH", "")
 
+    # Alerta diario de margem critica (item 5 do modulo financeiro,
+    # 21/07/2026) - decisao do usuario: so e-mail (gratis, via SMTP da
+    # propria conta Gmail), sem custo nenhum, resumo 1x por dia. Ver
+    # app/alerts_service.py e CONTEXT.md.
+    ALERTAS_EMAIL_ATIVO: bool = os.getenv("ALERTAS_EMAIL_ATIVO", "0") == "1"
+    ALERTAS_EMAIL_DESTINO: str = os.getenv("ALERTAS_EMAIL_DESTINO", "")
+    ALERTAS_EMAIL_REMETENTE: str = os.getenv("ALERTAS_EMAIL_REMETENTE", "")
+    ALERTAS_EMAIL_APP_PASSWORD: str = os.getenv("ALERTAS_EMAIL_APP_PASSWORD", "")
+    ALERTAS_EMAIL_SMTP_HOST: str = os.getenv("ALERTAS_EMAIL_SMTP_HOST", "smtp.gmail.com")
+    ALERTAS_EMAIL_SMTP_PORT: int = int(os.getenv("ALERTAS_EMAIL_SMTP_PORT", "465"))
+    # Horario local (HH:MM) em que o resumo diario e enviado, se houver
+    # pedido(s) com margem critica nas ultimas 24h.
+    ALERTAS_HORARIO: str = os.getenv("ALERTAS_HORARIO", "08:00")
+
 
 settings = Settings()
 

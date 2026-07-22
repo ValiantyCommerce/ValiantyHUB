@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { ChevronLeft, ChevronRight, Info, Save, Scale } from "lucide-react";
 import { apiGet, apiPost, ApiError } from "@/lib/api-client";
+import { numToInput, inputToNum } from "@/lib/number-input";
 import type { CustoFixoExtraLine, CustoFixoResponse, PontoEquilibrio } from "@/lib/types";
 import { formatCurrencyBRL, formatPercent } from "@/lib/format";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -41,9 +42,17 @@ function labelMes(mes: string): string {
   return `${MESES_LABEL[(m ?? 1) - 1] ?? mes}/${ano}`;
 }
 
-function padExtras(extras: CustoFixoExtraLine[]): CustoFixoExtraLine[] {
-  const out = [...extras.map((e) => ({ nome: e.nome ?? "", valor: e.valor ?? 0 }))];
-  while (out.length < N_EXTRAS) out.push({ nome: "", valor: 0 });
+/** Linha de gasto extra com o valor como string solta (ver
+ * web/lib/number-input.ts) - o mesmo campo "0 preso" reportado pelo
+ * usuario na tela de Metas (21/07/2026) existia aqui tambem. */
+interface ExtraLineInput {
+  nome: string;
+  valorInput: string;
+}
+
+function padExtrasInput(extras: CustoFixoExtraLine[]): ExtraLineInput[] {
+  const out: ExtraLineInput[] = extras.map((e) => ({ nome: e.nome ?? "", valorInput: numToInput(e.valor) }));
+  while (out.length < N_EXTRAS) out.push({ nome: "", valorInput: "" });
   return out.slice(0, N_EXTRAS);
 }
 
@@ -53,8 +62,13 @@ export default function CustoFixoPage() {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<ApiError | null>(null);
 
-  const [categorias, setCategorias] = useState<Record<string, number>>({});
-  const [extras, setExtras] = useState<CustoFixoExtraLine[]>(padExtras([]));
+  // Estado dos campos = string solta, digitada livremente (nunca "0"
+  // fixo) - so vira numero no momento de montar o payload em handleSave.
+  const [categoriasInput, setCategoriasInput] = useState<Record<string, string>>({});
+  const [extrasInput, setExtrasInput] = useState<ExtraLineInput[]>(padExtrasInput([]));
+  // Aliquota efetiva de imposto (item 6, 21/07/2026, ver CONTEXT.md) -
+  // mesmo padrao string-solta dos outros campos numericos.
+  const [aliquotaInput, setAliquotaInput] = useState("");
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<ApiError | null>(null);
   const [savedFlash, setSavedFlash] = useState(false);
@@ -70,8 +84,11 @@ export default function CustoFixoPage() {
       .then((res) => {
         if (cancelled) return;
         setData(res);
-        setCategorias(res.categorias);
-        setExtras(padExtras(res.extras));
+        setCategoriasInput(
+          Object.fromEntries(Object.entries(res.categorias).map(([id, v]) => [id, numToInput(v)]))
+        );
+        setExtrasInput(padExtrasInput(res.extras));
+        setAliquotaInput(numToInput(res.aliquota_imposto_pct));
       })
       .catch((err: unknown) => {
         if (cancelled) return;
@@ -90,15 +107,25 @@ export default function CustoFixoPage() {
     setSaving(true);
     setSaveError(null);
     try {
+      const categorias = Object.fromEntries(
+        Object.entries(categoriasInput).map(([id, v]) => [id, inputToNum(v) ?? 0])
+      );
+      const extras = extrasInput
+        .map((e) => ({ nome: e.nome, valor: inputToNum(e.valorInput) ?? 0 }))
+        .filter((e) => e.nome.trim() || e.valor);
       const payload = {
         mes_referencia: mes,
         categorias,
-        extras: extras.filter((e) => e.nome.trim() || e.valor),
+        extras,
+        aliquota_imposto_pct: inputToNum(aliquotaInput),
       };
       const res = await apiPost<CustoFixoResponse>("/api/custo-fixo", payload);
       setData(res);
-      setCategorias(res.categorias);
-      setExtras(padExtras(res.extras));
+      setCategoriasInput(
+        Object.fromEntries(Object.entries(res.categorias).map(([id, v]) => [id, numToInput(v)]))
+      );
+      setExtrasInput(padExtrasInput(res.extras));
+      setAliquotaInput(numToInput(res.aliquota_imposto_pct));
       setSavedFlash(true);
       setTimeout(() => setSavedFlash(false), 2500);
     } catch (err) {
@@ -156,10 +183,11 @@ export default function CustoFixoPage() {
                     type="number"
                     step="0.01"
                     min="0"
+                    placeholder="0,00"
                     className="font-tabular"
-                    value={categorias[cat.id] ?? 0}
+                    value={categoriasInput[cat.id] ?? ""}
                     onChange={(e) =>
-                      setCategorias((prev) => ({ ...prev, [cat.id]: Number(e.target.value) || 0 }))
+                      setCategoriasInput((prev) => ({ ...prev, [cat.id]: e.target.value }))
                     }
                   />
                 </div>
@@ -167,16 +195,50 @@ export default function CustoFixoPage() {
             ))}
           </div>
 
+          <div className="max-w-md space-y-1 rounded-md border border-border p-3">
+            <label className="text-sm font-medium">Aliquota efetiva de imposto (%)</label>
+            <p className="text-xs text-muted-foreground">
+              Aliquota REAL que voce paga (Simples Nacional/MEI) - nao e mais fixa em 4%: depende
+              da sua receita acumulada dos ultimos 12 meses (RBT12). Confirme com seu contador ou
+              no DAS mais recente. Deixe em branco pra continuar usando a que ja esta valendo.
+            </p>
+            <div className="flex items-center gap-2">
+              <Input
+                type="number"
+                step="0.01"
+                min="0"
+                max="100"
+                placeholder="ex: 4.92"
+                className="w-32 font-tabular"
+                value={aliquotaInput}
+                onChange={(e) => setAliquotaInput(e.target.value)}
+              />
+              <span className="text-sm text-muted-foreground">%</span>
+            </div>
+            <p className="text-xs text-muted-foreground">
+              Em uso agora pra este mes: <span className="font-tabular font-medium">
+                {data.aliquota_imposto_efetiva_pct.toFixed(2)}%
+              </span>{" "}
+              (
+              {data.aliquota_imposto_origem === "salvo"
+                ? "cadastrada pra este mes"
+                : data.aliquota_imposto_origem === "fallback"
+                  ? `herdada de ${labelMes(data.aliquota_imposto_mes_fallback_usado ?? "")}`
+                  : "padrao fixo do sistema - nenhuma aliquota cadastrada ainda"}
+              )
+            </p>
+          </div>
+
           <div>
             <h3 className="mb-2 text-sm font-semibold">Outros gastos fixos (opcional)</h3>
             <div className="space-y-2">
-              {extras.map((extra, i) => (
+              {extrasInput.map((extra, i) => (
                 <div key={i} className="flex gap-2">
                   <Input
                     placeholder="Nome do gasto"
                     value={extra.nome}
                     onChange={(e) =>
-                      setExtras((prev) =>
+                      setExtrasInput((prev) =>
                         prev.map((x, idx) => (idx === i ? { ...x, nome: e.target.value } : x))
                       )
                     }
@@ -187,12 +249,13 @@ export default function CustoFixoPage() {
                       type="number"
                       step="0.01"
                       min="0"
+                      placeholder="0,00"
                       className="font-tabular"
-                      value={extra.valor}
+                      value={extra.valorInput}
                       onChange={(e) =>
-                        setExtras((prev) =>
+                        setExtrasInput((prev) =>
                           prev.map((x, idx) =>
-                            idx === i ? { ...x, valor: Number(e.target.value) || 0 } : x
+                            idx === i ? { ...x, valorInput: e.target.value } : x
                           )
                         )
                       }

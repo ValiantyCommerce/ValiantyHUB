@@ -4,6 +4,8 @@ export const CHART_COLORS = {
   comissao: "#c0392b",
   frete: "#e67e22",
   custoProduto: "#8e44ad",
+  taxasMpExtra: "#d35400",
+  reembolsos: "#e74c3c",
   imposto: "#7f8c8d",
   lucro: "#1a7f37",
   margemLine: "#b8860b",

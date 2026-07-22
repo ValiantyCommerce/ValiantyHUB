@@ -1,11 +1,14 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { AlertTriangle } from "lucide-react";
+import { useState } from "react";
+import { AlertTriangle, Bell, Target } from "lucide-react";
 import { useApiQuery } from "@/lib/use-api";
-import type { DashboardResponse } from "@/lib/types";
-import { formatCurrencyBRL, classifyMargem } from "@/lib/format";
-import { Card, CardContent } from "@/components/ui/card";
+import { useSyncStatus } from "@/lib/use-sync-status";
+import { apiPost } from "@/lib/api-client";
+import type { AlertasStatus, DashboardResponse, DreMensalResponse } from "@/lib/types";
+import { formatCurrencyBRL, formatPercent, classifyMargem } from "@/lib/format";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -19,8 +22,10 @@ import {
 } from "@/components/ui/table";
 import { ApiErrorAlert } from "@/components/shared/api-error-alert";
 import { PageToolbar } from "@/components/shared/page-toolbar";
+import { SyncStatusBanner } from "@/components/shared/sync-status-banner";
 import { StatCard } from "@/components/shared/stat-card";
 import { MargemBadge } from "@/components/shared/margem-badge";
+import { VariacaoBadge } from "@/components/shared/variacao-badge";
 import {
   ComposicaoChart,
   MargemEvolucaoChart,
@@ -38,33 +43,37 @@ const PERIODOS = [
 
 export default function DashboardPage() {
   const [periodo, setPeriodo] = useState("30d");
-  // Mesma estrategia "stale-while-revalidate" do modulo DRE: 1a busca com
-  // sync=0 (dado local, instantaneo), depois 1 sincronizacao real (sync=1)
-  // em segundo plano. Auto-refresh e troca de periodo usam sync=0. Botao
-  // "Atualizar agora" forca sync=1. Ver ARCHITECTURE.md.
-  const [syncFlag, setSyncFlag] = useState<0 | 1>(0);
-  const [syncing, setSyncing] = useState(false);
+  // Desde 21/07/2026 (ver CONTEXT.md): /api/dashboard SO le do banco local
+  // - nunca dispara sincronizacao real. Auto-refresh de 60s so releem o
+  // banco. Sincronizacao de verdade fica por conta da rotina automatica no
+  // backend (a cada 5 min) + botao "Atualizar agora" (useSyncStatus).
   const { data, error, loading, refreshing, fetchedAt, refetch } = useApiQuery<DashboardResponse>(
-    `/api/dashboard?limit=50&periodo=${periodo}&sync=${syncFlag}`,
-    {
-      intervalMs: 60_000,
-      onSuccess: () => {
-        setSyncFlag((s) => (s === 1 ? 0 : s));
-        setSyncing(false);
-      },
-    }
+    `/api/dashboard?limit=50&periodo=${periodo}`,
+    { intervalMs: 60_000 }
+  );
+  const { status: syncStatus, triggering, triggerSync, refresh: refreshSyncStatus } = useSyncStatus();
+
+  // Card "Resumo do mes" (item 3 do modulo financeiro, 21/07/2026): reusa
+  // o MESMO endpoint do modulo DRE Mensal pro mes de competencia atual -
+  // nao duplica nenhum calculo de MoM/YoY/meta, so consome de novo.
+  const { data: resumoMes } = useApiQuery<DreMensalResponse>("/api/dre-mensal", {
+    intervalMs: 60_000,
+  });
+
+  // Alerta diario de margem critica (item 5, 21/07/2026, ver CONTEXT.md):
+  // status so informativo aqui - a decisao de enviar ou nao roda sozinha
+  // no backend (checagem a cada 10 min). O botao "Testar agora" existe
+  // so pra confirmar que o SMTP esta configurado certo sem esperar o
+  // horario do dia.
+  const { data: alertasStatus, refetch: refetchAlertas } = useApiQuery<AlertasStatus>(
+    "/api/alertas/status",
+    { intervalMs: 60_000 }
   );
 
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setSyncing(true);
-    setSyncFlag(1);
-  }, []);
-
-  function handleManualRefresh() {
-    setSyncing(true);
-    setSyncFlag(1);
+  async function handleManualRefresh() {
+    await triggerSync();
     refetch();
+    refreshSyncStatus();
   }
 
   if (loading) return <DashboardLoading />;
@@ -77,18 +86,16 @@ export default function DashboardPage() {
     <div className="space-y-5">
       <PageToolbar
         fetchedAt={fetchedAt}
-        refreshing={refreshing}
+        refreshing={refreshing || triggering}
         onRefresh={handleManualRefresh}
-        autoRefreshLabel={`atualiza sozinho a cada 60s (dado local) · ${data.total_pedidos_historico} pedido(s) pagos no historico`}
+        autoRefreshLabel={`recarrega sozinho a cada 60s (banco local) · ${data.total_pedidos_historico} pedido(s) pagos no historico`}
       />
 
-      {syncing && (
-        <div className="flex items-center gap-1.5 text-xs text-accent">
-          <span className="size-1.5 animate-pulse rounded-full bg-accent" />
-          Sincronizando com o Mercado Livre em segundo plano — os numeros abaixo ja sao os
-          ultimos salvos, e atualizam sozinhos quando terminar.
-        </div>
-      )}
+      <SyncStatusBanner status={syncStatus} />
+
+      {resumoMes && <ResumoMesCard resumo={resumoMes} />}
+
+      {alertasStatus && <AlertaMargemCriticaCard status={alertasStatus} onRefetch={refetchAlertas} />}
 
       {(error || data.aviso_atualizacao) && (
         <Alert variant="warning">
@@ -216,6 +223,147 @@ export default function DashboardPage() {
         </CardContent>
       </Card>
     </div>
+  );
+}
+
+/** Resumo compacto do DRE Mensal do mes de competencia atual - decisao do
+ * usuario (21/07/2026, ver CONTEXT.md item 3): a comparacao MoM/YoY e a
+ * meta do mes aparecem tanto em /dre-mensal (visao completa) quanto aqui
+ * no Dashboard (visao condensada), consumindo o MESMO endpoint pra nao
+ * duplicar calculo nenhum. "Ver DRE Mensal completo" leva pra la. */
+function ResumoMesCard({ resumo }: { resumo: DreMensalResponse }) {
+  return (
+    <Card>
+      <CardHeader className="pb-1">
+        <div className="flex items-center justify-between">
+          <CardTitle className="text-foreground">Resumo de {resumo.mes_label}</CardTitle>
+          <a href="/dre-mensal" className="text-xs text-accent hover:underline">
+            Ver DRE Mensal completo
+          </a>
+        </div>
+      </CardHeader>
+      <CardContent>
+        {!resumo.tem_vendas_no_mes ? (
+          <p className="text-sm text-muted-foreground">Sem vendas pagas registradas neste mes ainda.</p>
+        ) : (
+          <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+            <div>
+              <p className="text-xs text-muted-foreground">Lucro Liquido Final</p>
+              <p
+                className={`font-tabular text-lg font-semibold ${
+                  resumo.dre.lucro_liquido_final >= 0 ? "text-success" : "text-danger"
+                }`}
+              >
+                {formatCurrencyBRL(resumo.dre.lucro_liquido_final)}
+              </p>
+            </div>
+            <div>
+              <p className="text-xs text-muted-foreground">Vs. mes anterior</p>
+              <VariacaoBadge pct={resumo.comparacao_mom.variacao_lucro_pct} />
+            </div>
+            <div>
+              <p className="text-xs text-muted-foreground">Vs. mesmo mes ano passado</p>
+              <VariacaoBadge pct={resumo.comparacao_yoy.variacao_lucro_pct} />
+            </div>
+            <div>
+              <p className="flex items-center gap-1 text-xs text-muted-foreground">
+                <Target className="size-3" /> Meta de margem
+              </p>
+              {resumo.realizado_vs_meta.margem_diferenca_pp === null ? (
+                <span className="text-sm text-muted-foreground">Sem meta cadastrada</span>
+              ) : (
+                <span
+                  className={`font-tabular text-sm font-medium ${
+                    resumo.realizado_vs_meta.margem_atingida ? "text-success" : "text-warning"
+                  }`}
+                >
+                  {formatPercent(resumo.dre.margem_final_pct)}{" "}
+                  <span className="text-xs">
+                    ({resumo.realizado_vs_meta.margem_diferenca_pp >= 0 ? "+" : ""}
+                    {formatPercent(resumo.realizado_vs_meta.margem_diferenca_pp, 2)} p.p.)
+                  </span>
+                </span>
+              )}
+            </div>
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
+/** Alerta diario de margem critica (item 5, 21/07/2026, ver CONTEXT.md):
+ * card informativo - quem decide mandar o e-mail ou nao e o backend
+ * sozinho (checagem periodica). Se ainda nao foi configurado, mostra
+ * como ligar; se ja esta ativo, mostra o status do ultimo envio e um
+ * botao pra testar sem esperar o horario do dia. */
+function AlertaMargemCriticaCard({
+  status,
+  onRefetch,
+}: {
+  status: AlertasStatus;
+  onRefetch: () => void;
+}) {
+  const [testando, setTestando] = useState(false);
+  const [resultadoTeste, setResultadoTeste] = useState<string | null>(null);
+
+  async function handleTestar() {
+    setTestando(true);
+    setResultadoTeste(null);
+    try {
+      const r = await apiPost<{ enviado: boolean; motivo?: string; quantidade?: number }>(
+        "/api/alertas/testar",
+        {}
+      );
+      setResultadoTeste(
+        r.enviado
+          ? `E-mail enviado (${r.quantidade} pedido(s) critico(s)).`
+          : r.motivo ?? "Nao enviado."
+      );
+      onRefetch();
+    } catch {
+      setResultadoTeste("Falha ao testar - confira se o backend esta rodando.");
+    } finally {
+      setTestando(false);
+    }
+  }
+
+  if (!status.ativo || !status.configurado) {
+    return (
+      <Card>
+        <CardContent className="flex flex-wrap items-center gap-3 py-4">
+          <Bell className="size-4 shrink-0 text-muted-foreground" />
+          <p className="text-sm text-muted-foreground">
+            Alerta diario de margem critica por e-mail ainda nao esta configurado. Preencha
+            ALERTAS_EMAIL_REMETENTE/ALERTAS_EMAIL_APP_PASSWORD e ALERTAS_EMAIL_ATIVO=1 no{" "}
+            <code className="font-tabular">.env</code> do backend (ver CONTEXT.md).
+          </p>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  return (
+    <Card>
+      <CardContent className="flex flex-wrap items-center justify-between gap-3 py-4">
+        <div className="flex items-center gap-2 text-sm">
+          <Bell className="size-4 shrink-0 text-success" />
+          <span>
+            Alerta de margem critica ativo · enviando pra{" "}
+            <span className="font-tabular">{status.email_destino}</span> ate{" "}
+            {status.horario_configurado} · ultimo resumo:{" "}
+            {status.ultimo_resumo_enviado_em ?? "nenhum ainda"}
+            {status.ultimo_resumo_qtd_criticos ? ` (${status.ultimo_resumo_qtd_criticos} critico(s))` : ""}
+          </span>
+        </div>
+        <div className="flex items-center gap-2">
+          {resultadoTeste && <span className="text-xs text-muted-foreground">{resultadoTeste}</span>}
+          <Button variant="outline" size="sm" onClick={handleTestar} disabled={testando}>
+            {testando ? "Testando..." : "Testar agora"}
+          </Button>
+        </div>
+      </CardContent>
+    </Card>
   );
 }
 

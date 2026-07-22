@@ -76,12 +76,22 @@ def _kpi_from_rows(rows):
 def _composicao_from_rows(rows):
     """Soma cada componente do DRE no periodo - a base do grafico de barras
     empilhadas 'para onde vai o meu dinheiro'. Os componentes somam de volta
-    a receita bruta: comissao + frete_liquido + custo_produto + imposto + lucro."""
+    a receita bruta: comissao + frete_liquido + custo_produto +
+    taxas_mp_extra + reembolsos + imposto + lucro.
+
+    Ajustado em 21/07/2026 (junto com a mudanca de reembolso parcial no
+    lucro_liquido, ver CONTEXT.md): 'taxas_mp_extra' e 'reembolsos' viraram
+    baldes proprios no grafico. Antes de 21/07/2026 'taxas_mp_extra' ja
+    estava embutido no lucro_liquido (Etapa 7) mas nao tinha balde proprio
+    aqui - o grafico ja estava, sem querer, sem bater exatamente com a
+    receita bruta quando havia taxas extra do MP. Corrigido agora."""
     receita = sum(r["receita_bruta"] or 0 for r in rows)
     comissao = sum(r["comissao_ml"] or 0 for r in rows)
     frete = sum(r["frete"] or 0 for r in rows)
     compensacao_flex = sum(r["compensacao_flex"] or 0 for r in rows)
     custo_produto = sum(r["custo_produto"] or 0 for r in rows)
+    taxas_mp_extra = sum(r["taxas_mp_extra"] or 0 for r in rows)
+    reembolsos = sum((r["valor_reembolsado"] if "valor_reembolsado" in r.keys() else None) or 0 for r in rows)
     imposto = sum(r["imposto"] or 0 for r in rows)
     lucro = sum(r["lucro_liquido"] or 0 for r in rows)
     return {
@@ -89,6 +99,8 @@ def _composicao_from_rows(rows):
         "comissao_ml": round(comissao, 2),
         "frete_liquido": round(frete - compensacao_flex, 2),
         "custo_produto": round(custo_produto, 2),
+        "taxas_mp_extra": round(taxas_mp_extra, 2),
+        "reembolsos": round(reembolsos, 2),
         "imposto": round(imposto, 2),
         "lucro_liquido": round(lucro, 2),
         "pedidos": len(rows),
@@ -328,6 +340,71 @@ def custo_fixo_do_mes_com_fallback(ano_mes: str):
     if registro is None:
         registro = storage.get_custo_fixo_mais_recente()
     return registro
+
+
+def variacao_pct(atual, anterior):
+    """Wrapper publico de _variacao_pct - % de variacao de `atual` sobre
+    `anterior`, None se nao ha base de comparacao. Usado pelo DRE mensal
+    (comparacao MoM/YoY) alem dos KPIs do lobby."""
+    return _variacao_pct(atual, anterior)
+
+
+def get_dre_mensal(ano_mes: str) -> dict:
+    """Nucleo do DRE consolidado de 1 mes de competencia (formato contabil:
+    Receita Bruta -> Deducoes -> Lucro Operacional -> Custo Fixo -> Lucro
+    Liquido Final). Reaproveitado pelo mes selecionado E pelos meses de
+    comparacao (MoM/YoY, ver dre_mensal_routes.py) - centraliza a formula
+    num unico lugar em vez de duplicar em cada chamada."""
+    composicao = get_composicao_do_mes_estrito(ano_mes)
+    registro_custo_fixo = custo_fixo_do_mes_com_fallback(ano_mes)
+    custo_fixo_total = 0.0
+    custo_fixo_mes_usado = None
+    custo_fixo_indisponivel = registro_custo_fixo is None
+    if registro_custo_fixo is not None:
+        custo_fixo_total = registro_custo_fixo.get("total_contabil") or 0.0
+        custo_fixo_mes_usado = registro_custo_fixo.get("mes_referencia")
+
+    receita = composicao["receita_bruta"]
+    lucro_operacional = composicao["lucro_liquido"]
+    lucro_liquido_final = round(lucro_operacional - custo_fixo_total, 2)
+    margem_operacional_pct = round((lucro_operacional / receita) * 100, 2) if receita else None
+    margem_final_pct = round((lucro_liquido_final / receita) * 100, 2) if receita else None
+
+    return {
+        "mes": ano_mes,
+        "tem_vendas_no_mes": composicao["pedidos"] > 0,
+        "pedidos_no_mes": composicao["pedidos"],
+        "receita_bruta": receita,
+        "comissao_ml": composicao["comissao_ml"],
+        "frete_liquido": composicao["frete_liquido"],
+        "taxas_mp_extra": composicao["taxas_mp_extra"],
+        "reembolsos": composicao["reembolsos"],
+        "custo_produto": composicao["custo_produto"],
+        "imposto": composicao["imposto"],
+        "lucro_operacional": lucro_operacional,
+        "margem_operacional_pct": margem_operacional_pct,
+        "custo_fixo_total": round(custo_fixo_total, 2),
+        "lucro_liquido_final": lucro_liquido_final,
+        "margem_final_pct": margem_final_pct,
+        "custo_fixo_indisponivel": custo_fixo_indisponivel,
+        "custo_fixo_mes_usado": custo_fixo_mes_usado,
+        "custo_fixo_e_fallback": bool(custo_fixo_mes_usado and custo_fixo_mes_usado != ano_mes),
+    }
+
+
+def get_composicao_do_mes_estrito(ano_mes: str) -> dict:
+    """Composicao financeira SO do mes pedido, sem cair pro fallback de
+    historico completo (diferente de get_dados_do_mes, usado pelo rateio de
+    custo fixo/ponto de equilibrio, onde o fallback faz sentido pra nao
+    travar o calculo). Usado pelo DRE consolidado mensal
+    (app/dre_mensal_routes.py) - um relatorio formal do mes de competencia
+    X nao pode silenciosamente mostrar dado de outro periodo; se o mes nao
+    tem vendas, o chamador decide como avisar disso."""
+    rows = storage.get_paid_orders_dre()
+    rows_com_data = [(r, _parse_date(r["date_created"])) for r in rows]
+    rows_com_data = [(r, d) for r, d in rows_com_data if d is not None]
+    rows_mes = _rows_do_mes(rows_com_data, ano_mes)
+    return _composicao_from_rows(rows_mes)
 
 
 def get_dados_do_mes(ano_mes: str) -> dict:

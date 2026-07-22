@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { AlertTriangle, PackageX } from "lucide-react";
 import { useApiQuery } from "@/lib/use-api";
+import { useSyncStatus } from "@/lib/use-sync-status";
 import type { OrderDre, OrdersResponse } from "@/lib/types";
 import { formatCurrencyBRL, formatDate, formatPercent } from "@/lib/format";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -19,13 +20,15 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { ApiErrorAlert } from "@/components/shared/api-error-alert";
 import { PageToolbar } from "@/components/shared/page-toolbar";
+import { SyncStatusBanner } from "@/components/shared/sync-status-banner";
+import { ExportButton } from "@/components/shared/export-button";
 import { StatCard } from "@/components/shared/stat-card";
 import { MargemBadge, MargemLegend } from "@/components/shared/margem-badge";
 
 const LIMIT = 30;
 
-function buildPath(selection: string[] | null, sync: 0 | 1) {
-  const params = new URLSearchParams({ limit: String(LIMIT), sync: String(sync) });
+function buildPath(selection: string[] | null) {
+  const params = new URLSearchParams({ limit: String(LIMIT) });
   if (selection !== null) {
     params.set("custom", "1");
     selection.forEach((c) => params.append("comp", c));
@@ -35,39 +38,22 @@ function buildPath(selection: string[] | null, sync: 0 | 1) {
 
 export default function DrePage() {
   const [selection, setSelection] = useState<string[] | null>(null);
-  // Estrategia "stale-while-revalidate": a 1a busca usa sync=0 (le so o
-  // banco local - instantaneo, mostra dado "velho" na hora, sem travar a
-  // tela). Um efeito de montagem dispara UMA sincronizacao real (sync=1)
-  // logo em seguida, em segundo plano (`refreshing`, nao `loading`) - a
-  // tela atualiza sozinha quando ela terminar. Auto-refresh de 60s e trocas
-  // no seletor de margem continuam usando sync=0. O botao "Atualizar agora"
-  // forca sync=1 de novo. Ver ARCHITECTURE.md.
-  const [syncFlag, setSyncFlag] = useState<0 | 1>(0);
-  const [syncing, setSyncing] = useState(false);
-  const path = useMemo(() => buildPath(selection, syncFlag), [selection, syncFlag]);
+  // Desde 21/07/2026 (ver CONTEXT.md): /api/orders SO le do banco local -
+  // nunca dispara sincronizacao real com a API do ML. Quem mantem o banco
+  // atualizado e uma rotina no backend (a cada 5 min) + o botao "Atualizar
+  // agora" (POST /api/sync, via useSyncStatus). Auto-refresh de 60s aqui
+  // so releem o banco (rapido, sem gastar API).
+  const path = useMemo(() => buildPath(selection), [selection]);
   const { data, error, loading, refreshing, fetchedAt, refetch } = useApiQuery<OrdersResponse>(
     path,
-    {
-      intervalMs: 60_000,
-      onSuccess: () => {
-        setSyncFlag((s) => (s === 1 ? 0 : s));
-        setSyncing(false);
-      },
-    }
+    { intervalMs: 60_000 }
   );
+  const { status: syncStatus, triggering, triggerSync, refresh: refreshSyncStatus } = useSyncStatus();
 
-  useEffect(() => {
-    // Dispara a 1a sincronizacao real em segundo plano, uma vez, logo apos
-    // mostrar o dado local. Ver comentario acima.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setSyncing(true);
-    setSyncFlag(1);
-  }, []);
-
-  function handleManualRefresh() {
-    setSyncing(true);
-    setSyncFlag(1);
+  async function handleManualRefresh() {
+    await triggerSync();
     refetch();
+    refreshSyncStatus();
   }
 
   const ativos = selection ?? data?.componentes.selecionados ?? data?.componentes.default ?? [];
@@ -89,20 +75,24 @@ export default function DrePage() {
 
   return (
     <div className="space-y-5">
-      <PageToolbar
-        fetchedAt={fetchedAt}
-        refreshing={refreshing}
-        onRefresh={handleManualRefresh}
-        autoRefreshLabel="atualiza sozinho a cada 60s (dado local) - use Atualizar agora pra sincronizar com o ML"
-      />
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <PageToolbar
+          fetchedAt={fetchedAt}
+          refreshing={refreshing || triggering}
+          onRefresh={handleManualRefresh}
+          autoRefreshLabel="recarrega sozinho a cada 60s (lendo o banco local)"
+        />
+        <ExportButton
+          basePath="/api/orders/export"
+          params={{
+            limit: LIMIT,
+            custom: selection !== null ? 1 : undefined,
+            comp: selection !== null ? selection : undefined,
+          }}
+        />
+      </div>
 
-      {syncing && (
-        <div className="flex items-center gap-1.5 text-xs text-accent">
-          <span className="size-1.5 animate-pulse rounded-full bg-accent" />
-          Sincronizando com o Mercado Livre em segundo plano — os numeros abaixo ja sao os
-          ultimos salvos, e atualizam sozinhos quando terminar.
-        </div>
-      )}
+      <SyncStatusBanner status={syncStatus} />
 
       {error && (
         <Alert variant="warning">
@@ -203,6 +193,7 @@ export default function DrePage() {
                 <TableHead className="text-right">Taxas MP extra</TableHead>
                 <TableHead className="text-right">Custo Produto</TableHead>
                 <TableHead className="text-right">Imposto</TableHead>
+                <TableHead className="text-right">Reembolso</TableHead>
                 <TableHead className="text-right">Custo Fixo</TableHead>
                 <TableHead className="text-right">Lucro</TableHead>
                 <TableHead>Margem</TableHead>
@@ -232,7 +223,7 @@ function OrderRow({ order }: { order: OrderDre }) {
       <TableRow className="text-muted-foreground line-through opacity-60">
         <TableCell className="font-tabular">{order.order_id}</TableCell>
         <TableCell className="font-tabular">{formatDate(order.date_created)}</TableCell>
-        <TableCell colSpan={11}>Venda nula (nao contabilizada)</TableCell>
+        <TableCell colSpan={12}>Venda nula (nao contabilizada)</TableCell>
       </TableRow>
     );
   }
@@ -287,6 +278,9 @@ function OrderRow({ order }: { order: OrderDre }) {
         )}
       </TableCell>
       <TableCell className="text-right font-tabular">{formatCurrencyBRL(order.imposto)}</TableCell>
+      <TableCell className="text-right font-tabular">
+        {order.valor_reembolsado ? formatCurrencyBRL(order.valor_reembolsado) : "—"}
+      </TableCell>
       <TableCell className="text-right font-tabular">
         {order.custo_fixo_rateado === null ? (
           <span className="text-muted-foreground">sem cadastro</span>

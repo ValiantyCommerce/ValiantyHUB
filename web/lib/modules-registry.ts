@@ -70,6 +70,16 @@ export const modulesRegistry: ModuleDefinition[] = [
     group: "financeiro",
   },
   {
+    slug: "dre-mensal",
+    name: "DRE Mensal",
+    description:
+      "DRE consolidado do mes em formato contabil (Receita Bruta, deducoes, Lucro Operacional e Lucro Liquido Final apos custo fixo).",
+    icon: "Scale",
+    route: "/dre-mensal",
+    status: "active",
+    group: "financeiro",
+  },
+  {
     slug: "dashboard",
     name: "Dashboard",
     description:

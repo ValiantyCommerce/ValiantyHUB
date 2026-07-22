@@ -124,6 +124,91 @@ def init_db():
             )
             """
         )
+        # Migracao defensiva: se uma categoria nova for adicionada em
+        # CATEGORIAS_IDS depois que a tabela ja existia (ex.: "custo de
+        # reenvio Flex quando o ML reembolsa", pedido do usuario em
+        # 21/07/2026), o CREATE TABLE IF NOT EXISTS acima nao cria a
+        # coluna sozinho - precisa de ALTER TABLE.
+        cols_custo_fixo = {row["name"] for row in conn.execute("PRAGMA table_info(custos_fixos)").fetchall()}
+        for cid in CATEGORIAS_IDS:
+            if cid not in cols_custo_fixo:
+                conn.execute(f"ALTER TABLE custos_fixos ADD COLUMN {cid} REAL DEFAULT 0")
+
+        # Aliquota efetiva de imposto, editavel por mes de competencia
+        # (item 6 do modulo financeiro, 21/07/2026 - ver CONTEXT.md):
+        # decisao do usuario apos migrar de MEI pra Simples Nacional em
+        # abril/2026 - a aliquota fixa de 4% no .env (TAX_RATE) nao reflete
+        # mais a aliquota efetiva real (que no Simples Nacional depende da
+        # receita acumulada dos ultimos 12 meses, ver
+        # storage.resolver_aliquota_imposto). Guardada junto de
+        # 'custos_fixos' (mesmo padrao de 1 registro por mes), mas NAO
+        # soma no total_contabil/total_financeiro - e uma % aplicada sobre
+        # a receita de cada pedido, nao um valor fixo em R$.
+        if "aliquota_imposto_pct" not in cols_custo_fixo:
+            conn.execute("ALTER TABLE custos_fixos ADD COLUMN aliquota_imposto_pct REAL")
+
+        # Metas mensais (item 3 do modulo financeiro, 21/07/2026): meta de
+        # Receita Bruta (R$) e de Margem Liquida Final (%) por mes de
+        # competencia, editavel - mesmo padrao de 'custos_fixos' (1
+        # registro por mes, nao apaga historico).
+        # CORRIGIDO em 21/07/2026 (mesmo dia, feedback do usuario rodando
+        # local): a meta de lucro e mais util como % de margem (quanto o
+        # negocio quer manter de margem liquida) do que como R$ absoluto
+        # (que fica sem sentido comparar entre meses de faturamento bem
+        # diferente). Coluna renomeada de 'meta_lucro_liquido_final' pra
+        # 'meta_margem_liquida_pct' - como a tabela e nova (criada nesta
+        # mesma sessao, sem dado real do usuario ainda), a coluna antiga
+        # nem chegou a ser usada de verdade; ainda assim a migracao abaixo
+        # e defensiva (ADD COLUMN se por acaso o banco local do usuario ja
+        # tiver a tabela no formato antigo).
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS metas_mensais (
+                mes_referencia TEXT PRIMARY KEY,
+                meta_receita_bruta REAL,
+                meta_margem_liquida_pct REAL,
+                updated_at INTEGER
+            )
+            """
+        )
+        cols_metas = {row["name"] for row in conn.execute("PRAGMA table_info(metas_mensais)").fetchall()}
+        if "meta_margem_liquida_pct" not in cols_metas:
+            conn.execute("ALTER TABLE metas_mensais ADD COLUMN meta_margem_liquida_pct REAL")
+
+        # Sincronizacao em background (separar leitura da API): guarda
+        # metadados simples da ultima sincronizacao com a API do ML, pra
+        # mostrar "atualizado ha X min" na tela sem depender de estado em
+        # memoria (que se perderia a cada restart do processo, inclusive
+        # com --reload). Uma unica linha (id=1), sobrescrita a cada sync.
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS sync_state (
+                id INTEGER PRIMARY KEY CHECK (id = 1),
+                last_sync_at INTEGER,
+                last_sync_ok INTEGER,
+                last_error TEXT,
+                last_count INTEGER,
+                last_duration_ms INTEGER
+            )
+            """
+        )
+
+        # Alerta diario de margem critica (item 5, 21/07/2026): guarda so a
+        # data (YYYY-MM-DD, horario local) do ultimo resumo enviado, pra
+        # nunca mandar 2 e-mails no mesmo dia mesmo se o processo reiniciar
+        # varias vezes (--reload) - mesmo padrao de 'sync_state' (1 linha,
+        # id=1, sobrescrita).
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS alertas_state (
+                id INTEGER PRIMARY KEY CHECK (id = 1),
+                ultimo_resumo_enviado_em TEXT,
+                ultimo_resumo_ok INTEGER,
+                ultimo_resumo_erro TEXT,
+                ultimo_resumo_qtd_criticos INTEGER
+            )
+            """
+        )
 
 
 def save_oauth_state(state: str, code_verifier: str):
@@ -346,24 +431,32 @@ def get_paid_orders_dre():
         return [dict(r) for r in rows]
 
 
-def save_custo_fixo(mes_referencia: str, categorias: dict, extras: list, totais: dict):
-    """Salva (ou atualiza) os custos fixos de um mes de competencia."""
+def save_custo_fixo(
+    mes_referencia: str, categorias: dict, extras: list, totais: dict, aliquota_imposto_pct=None
+):
+    """Salva (ou atualiza) os custos fixos de um mes de competencia.
+    'aliquota_imposto_pct' (item 6, 21/07/2026): aliquota efetiva de
+    imposto desse mes, em % (ex.: 4.92 = 4,92%) - opcional, None mantem
+    o comportamento antigo (usa TAX_RATE fixo do .env, ver
+    resolver_aliquota_imposto)."""
     cols = CATEGORIAS_IDS
     placeholders = ", ".join("?" for _ in cols)
     updates = ", ".join(f"{c}=excluded.{c}" for c in cols)
     valores = [float(categorias.get(c) or 0) for c in cols]
+    aliquota = float(aliquota_imposto_pct) if aliquota_imposto_pct not in (None, "") else None
     with get_conn() as conn:
         conn.execute(
             f"""
             INSERT INTO custos_fixos (
                 mes_referencia, {", ".join(cols)}, extras_json,
-                total_contabil, total_financeiro, updated_at
-            ) VALUES (?, {placeholders}, ?, ?, ?, ?)
+                total_contabil, total_financeiro, aliquota_imposto_pct, updated_at
+            ) VALUES (?, {placeholders}, ?, ?, ?, ?, ?)
             ON CONFLICT(mes_referencia) DO UPDATE SET
                 {updates},
                 extras_json=excluded.extras_json,
                 total_contabil=excluded.total_contabil,
                 total_financeiro=excluded.total_financeiro,
+                aliquota_imposto_pct=excluded.aliquota_imposto_pct,
                 updated_at=excluded.updated_at
             """,
             [
@@ -372,9 +465,58 @@ def save_custo_fixo(mes_referencia: str, categorias: dict, extras: list, totais:
                 json.dumps(extras or [], ensure_ascii=False),
                 totais.get("total_contabil"),
                 totais.get("total_financeiro"),
+                aliquota,
                 int(time.time()),
             ],
         )
+
+
+def resolver_aliquota_imposto_detalhado(mes_referencia: str) -> dict:
+    """Mesma resolucao de `resolver_aliquota_imposto`, mas devolvendo
+    tambem a ORIGEM do valor (pra exibir na tela sem duplicar a logica de
+    resolucao nem comparar numeros de ponto flutuante pra adivinhar de
+    onde veio)."""
+    registro = get_custo_fixo(mes_referencia)
+    if registro and registro.get("aliquota_imposto_pct") is not None:
+        return {
+            "aliquota_pct": float(registro["aliquota_imposto_pct"]),
+            "origem": "salvo",
+            "mes_fallback_usado": None,
+        }
+
+    with get_conn() as conn:
+        row = conn.execute(
+            "SELECT mes_referencia, aliquota_imposto_pct FROM custos_fixos "
+            "WHERE aliquota_imposto_pct IS NOT NULL "
+            "ORDER BY mes_referencia DESC LIMIT 1"
+        ).fetchone()
+    if row and row["aliquota_imposto_pct"] is not None:
+        return {
+            "aliquota_pct": float(row["aliquota_imposto_pct"]),
+            "origem": "fallback",
+            "mes_fallback_usado": row["mes_referencia"],
+        }
+
+    return {
+        "aliquota_pct": round(settings.TAX_RATE * 100, 4),
+        "origem": "padrao_env",
+        "mes_fallback_usado": None,
+    }
+
+
+def resolver_aliquota_imposto(mes_referencia: str) -> float:
+    """Aliquota efetiva de imposto (fracao decimal, ex.: 0.0492 = 4,92%)
+    a usar no calculo do DRE de um pedido daquele mes de competencia
+    (item 6 do modulo financeiro, 21/07/2026 - ver CONTEXT.md). Ordem de
+    resolucao (mesmo espirito do fallback ja usado em custos_fixos):
+    1. Aliquota cadastrada pro mes exato, se houver.
+    2. Aliquota do ultimo mes cadastrado que tenha uma aliquota
+       preenchida (nao necessariamente o mesmo mes usado como fallback
+       de custo fixo - podem ter sido cadastrados em momentos diferentes).
+    3. TAX_RATE fixo do .env (comportamento anterior a 21/07/2026,
+       preservado como ultimo fallback pra nao quebrar quem nunca
+       cadastrar nada)."""
+    return resolver_aliquota_imposto_detalhado(mes_referencia)["aliquota_pct"] / 100
 
 
 def get_custo_fixo(mes_referencia: str) -> dict:
@@ -402,6 +544,111 @@ def list_meses_custo_fixo() -> list:
             "SELECT mes_referencia FROM custos_fixos ORDER BY mes_referencia DESC"
         ).fetchall()
         return [r["mes_referencia"] for r in rows]
+
+
+def save_meta_mensal(mes_referencia: str, meta_receita_bruta, meta_margem_liquida_pct):
+    with get_conn() as conn:
+        conn.execute(
+            """
+            INSERT INTO metas_mensais (mes_referencia, meta_receita_bruta, meta_margem_liquida_pct, updated_at)
+            VALUES (?, ?, ?, ?)
+            ON CONFLICT(mes_referencia) DO UPDATE SET
+                meta_receita_bruta=excluded.meta_receita_bruta,
+                meta_margem_liquida_pct=excluded.meta_margem_liquida_pct,
+                updated_at=excluded.updated_at
+            """,
+            (
+                mes_referencia,
+                float(meta_receita_bruta) if meta_receita_bruta not in (None, "") else None,
+                float(meta_margem_liquida_pct) if meta_margem_liquida_pct not in (None, "") else None,
+                int(time.time()),
+            ),
+        )
+
+
+def get_meta_mensal(mes_referencia: str) -> dict:
+    with get_conn() as conn:
+        row = conn.execute(
+            "SELECT * FROM metas_mensais WHERE mes_referencia = ?", (mes_referencia,)
+        ).fetchone()
+        return dict(row) if row else None
+
+
+def get_meta_mensal_mais_recente() -> dict:
+    """Fallback pra pre-preencher o formulario de metas com o ultimo mes
+    cadastrado, mesmo padrao ja usado em custos_fixos."""
+    with get_conn() as conn:
+        row = conn.execute(
+            "SELECT * FROM metas_mensais ORDER BY mes_referencia DESC LIMIT 1"
+        ).fetchone()
+        return dict(row) if row else None
+
+
+def save_sync_state(ok: bool, error: str = None, count: int = 0, duration_ms: int = 0):
+    """Registra o resultado da ultima sincronizacao em background (rotina
+    periodica ou botao 'Atualizar agora') - usado so pra exibir 'atualizado
+    ha X min' e um eventual aviso de erro na tela. Nao afeta nenhum calculo
+    de DRE."""
+    with get_conn() as conn:
+        conn.execute(
+            """
+            INSERT INTO sync_state (id, last_sync_at, last_sync_ok, last_error, last_count, last_duration_ms)
+            VALUES (1, ?, ?, ?, ?, ?)
+            ON CONFLICT(id) DO UPDATE SET
+                last_sync_at=excluded.last_sync_at,
+                last_sync_ok=excluded.last_sync_ok,
+                last_error=excluded.last_error,
+                last_count=excluded.last_count,
+                last_duration_ms=excluded.last_duration_ms
+            """,
+            (int(time.time()), int(bool(ok)), error, count, duration_ms),
+        )
+
+
+def get_sync_state():
+    with get_conn() as conn:
+        row = conn.execute("SELECT * FROM sync_state WHERE id = 1").fetchone()
+        return dict(row) if row else None
+
+
+def save_alerta_state(ok: bool, error: str = None, qtd_criticos: int = 0, data_local: str = None):
+    """Registra o resultado do ultimo resumo diario de margem critica
+    (item 5, 21/07/2026) - 'data_local' e a data (YYYY-MM-DD, horario
+    local) do dia em que o resumo foi tentado, usada pra nunca mandar 2
+    e-mails no mesmo dia."""
+    with get_conn() as conn:
+        conn.execute(
+            """
+            INSERT INTO alertas_state (id, ultimo_resumo_enviado_em, ultimo_resumo_ok, ultimo_resumo_erro, ultimo_resumo_qtd_criticos)
+            VALUES (1, ?, ?, ?, ?)
+            ON CONFLICT(id) DO UPDATE SET
+                ultimo_resumo_enviado_em=excluded.ultimo_resumo_enviado_em,
+                ultimo_resumo_ok=excluded.ultimo_resumo_ok,
+                ultimo_resumo_erro=excluded.ultimo_resumo_erro,
+                ultimo_resumo_qtd_criticos=excluded.ultimo_resumo_qtd_criticos
+            """,
+            (data_local, int(bool(ok)), error, qtd_criticos),
+        )
+
+
+def get_alerta_state():
+    with get_conn() as conn:
+        row = conn.execute("SELECT * FROM alertas_state WHERE id = 1").fetchone()
+        return dict(row) if row else None
+
+
+def list_orders_criticos_desde(timestamp_iso: str):
+    """Pedidos pagos e validos, com margem_status = 'critica' e
+    date_created a partir de 'timestamp_iso' (string ISO 8601, mesmo
+    formato salvo pela API do ML) - base do resumo diario de alerta."""
+    with get_conn() as conn:
+        rows = conn.execute(
+            "SELECT * FROM orders_dre WHERE status = 'paid' AND venda_nula = 0 "
+            "AND margem_status = 'critica' AND date_created >= ? "
+            "ORDER BY date_created DESC",
+            (timestamp_iso,),
+        ).fetchall()
+        return [dict(r) for r in rows]
 
 
 def get_dre_totals():

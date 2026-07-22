@@ -26,7 +26,7 @@ from datetime import datetime
 from fastapi import APIRouter, Query
 from fastapi.responses import HTMLResponse, JSONResponse
 
-from . import erp, ml_client, storage
+from . import erp, ml_client, storage, sync_service
 from .dre import extract_order_financials
 from .labels import label_order_status, label_shipment_status, label_shipment_substatus
 
@@ -63,19 +63,25 @@ def _fmt_data_br(date_str):
     return dt.strftime("%d/%m/%Y")
 
 
-def _sync_pedidos_recentes(limit: int):
-    """Mesma logica de /orders e /dashboard: busca pedidos recentes, calcula
-    o DRE (que agora inclui a conciliacao) e salva. Reaproveita do banco o
-    que ja foi confirmado como 'released' pra nao gastar API a toa."""
-    me = ml_client.get_me()
-    seller_id = me["id"]
-    search = ml_client.search_orders(seller_id, limit=limit)
-    product_costs = erp.load_product_costs()
-    for order in search.get("results", []):
-        existing = storage.get_order_dre(order.get("id"))
-        d = extract_order_financials(order, product_costs, existing_dre=existing)
-        storage.save_order_dre(d)
-    return seller_id, search.get("paging", {}).get("total")
+def _fmt_sync_status():
+    """Mesmo texto 'Atualizado ha X min' usado em /orders e /dashboard -
+    reimplementado aqui (em vez de importar de orders.py) so pra nao criar
+    import circular (orders.py nao depende de conciliacao_routes.py)."""
+    st = sync_service.get_status()
+    segs = st.get("segundos_desde_ultima_sincronizacao")
+    if segs is None:
+        texto = "ainda sem nenhuma sincronizacao concluida"
+    elif segs < 60:
+        texto = "agora mesmo"
+    elif segs < 3600:
+        texto = f"ha {segs // 60} min"
+    else:
+        texto = f"ha {segs // 3600}h{(segs % 3600) // 60:02d}"
+    aviso_erro = ""
+    if st.get("ultimo_erro"):
+        aviso_erro = f" <span style='color:#a60'>(aviso na ultima sincronizacao: {st['ultimo_erro']})</span>"
+    sincronizando = " <b style='color:#2563eb'>- sincronizando agora em segundo plano...</b>" if st.get("sincronizando") else ""
+    return f"Dados atualizados {texto}{sincronizando}{aviso_erro}"
 
 
 def _linha_pendente(r):
@@ -141,17 +147,13 @@ def _linha_atrasado(r):
 
 
 @router.get("/repasses", response_class=HTMLResponse)
-def repasses_page(limit: int = Query(30, le=50), sync: int = Query(1)):
-    aviso_sync = ""
-    if sync:
-        try:
-            _sync_pedidos_recentes(limit)
-        except Exception as exc:
-            aviso_sync = (
-                "<p style='color:#a60'>Nao consegui sincronizar com a API agora "
-                f"({exc}). Mostrando o que ja esta salvo no banco.</p>"
-            )
-
+def repasses_page(limit: int = Query(30, le=50), sync: int = Query(0)):
+    # Desde 21/07/2026 (ver CONTEXT.md): SO le do banco local, nunca chama
+    # a API aqui - quem mantem o banco atualizado e a sincronizacao em
+    # background (automatica a cada 5 min + botao "Sincronizar agora"
+    # abaixo, que usa /sync). O parametro `sync` continua aceito por
+    # compatibilidade com links antigos, mas nao dispara mais nada aqui
+    # dentro (nao bloqueia a pagina esperando a API do Mercado Pago).
     try:
         pendentes = storage.list_repasses(status_filtro="pending", limit=200)
         recebidos = storage.list_repasses(status_filtro="released", limit=100)
@@ -249,13 +251,10 @@ def repasses_page(limit: int = Query(30, le=50), sync: int = Query(1)):
             + "</table>"
         )
 
-    agora = datetime.now().strftime("%d/%m/%Y %H:%M:%S")
     return HTMLResponse(
         f"<h1>Conciliacao de repasses</h1>"
-        f"<p style='color:#666'>Ultima sincronizacao: {agora}. Verifica os "
-        f"{limit} pedidos mais recentes a cada sincronizacao manual (nao recarrega sozinho, "
-        "pra nao gastar chamadas de API a toa nos pedidos pendentes).</p>"
-        f"{aviso_sync}"
+        f"<p style='color:#666'>{_fmt_sync_status()} - lido direto do banco local "
+        f"(instantaneo), verificando os {limit} pedidos mais recentes salvos.</p>"
         f"{cards}"
         f"{bloco_atrasados}"
         "<h2>A receber</h2>"
@@ -265,7 +264,7 @@ def repasses_page(limit: int = Query(30, le=50), sync: int = Query(1)):
         "<h2 style='margin-top:32px'>Ja recebido</h2>"
         f"{tabela_recebidos}"
         f"{bloco_erros}"
-        f"<p style='margin-top:16px'><a href='/repasses?limit={limit}&sync=1'>Sincronizar agora</a> | "
+        f"<p style='margin-top:16px'><a href='/sync?next=/repasses%3Flimit%3D{limit}'>Sincronizar agora com o Mercado Livre</a> | "
         "<a href='/orders'>Ver tabela de pedidos (DRE)</a> | <a href='/dashboard'>Dashboard</a> | "
         "<a href='/'>Voltar</a></p>"
     )
@@ -390,6 +389,7 @@ def repasse_detalhe(order_id: str, sync: int = Query(0)):
         f"<tr><td>Taxas MP extra (mp_processing_fee, financiamento, etc.)</td><td>-{_fmt(r.get('taxas_mp_extra'))}</td></tr>"
         f"<tr><td>Custo do produto</td><td>-{_fmt(r.get('custo_produto'))}</td></tr>"
         f"<tr><td>Imposto</td><td>-{_fmt(r.get('imposto'))}</td></tr>"
+        f"<tr><td>Reembolso ao comprador</td><td>-{_fmt(r.get('valor_reembolsado'))}</td></tr>"
         f"<tr><td><b>Lucro liquido</b></td><td><b>{_fmt(r.get('lucro_liquido'))}</b></td></tr>"
         "</table>"
         f"{bloco_nao_classificados}"
@@ -417,25 +417,15 @@ def _enrich_row(r: dict) -> dict:
 
 
 @router.get("/api/repasses")
-def api_repasses(limit: int = Query(30, le=50), sync: int = Query(1)):
+def api_repasses(limit: int = Query(30, le=50), sync: int = Query(0)):
     """Mesmos dados de /repasses em JSON, pro modulo Repasse ML do HUB
     (Next.js) consumir. Reaproveita as mesmas queries de storage.py - nao
     duplica nenhuma logica de conciliacao.
 
-    Igual a pagina HTML, NAO auto-atualiza sozinho no frontend (o
-    cliente decide quando chamar de novo) porque cada sincronizacao pode
-    gastar uma chamada extra na API do Mercado Pago por pedido pendente.
+    Desde 21/07/2026: SO le do banco local, nunca chama a API aqui dentro
+    (`sync` aceito por compatibilidade, mas ignorado - ver CONTEXT.md).
+    Quem mantem o banco atualizado e app/sync_service.py.
     """
-    aviso_sync = None
-    if sync:
-        try:
-            _sync_pedidos_recentes(limit)
-        except Exception as exc:
-            aviso_sync = (
-                f"Nao consegui sincronizar com a API agora ({exc}). "
-                "Mostrando o que ja esta salvo no banco."
-            )
-
     try:
         pendentes = storage.list_repasses(status_filtro="pending", limit=200)
         recebidos = storage.list_repasses(status_filtro="released", limit=100)
@@ -451,7 +441,8 @@ def api_repasses(limit: int = Query(30, le=50), sync: int = Query(1)):
     pendentes.sort(key=lambda r: _dias_desde(r.get("date_created")) or 0, reverse=True)
 
     return {
-        "aviso_sync": aviso_sync,
+        "aviso_sync": None,
+        "sync_status": sync_service.get_status(),
         "atualizado_em": datetime.now().isoformat(),
         "totais": totais,
         "pendentes": [_enrich_row(r) for r in pendentes],
