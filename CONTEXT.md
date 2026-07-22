@@ -46,6 +46,14 @@ Receita Bruta (preço de venda)
 (=) Lucro Líquido
 ```
 
+## Controle de versão (GitHub)
+Repo: `https://github.com/ValiantyCommerce/ValiantyHUB` (branch `main`).
+Quando o usuário pedir pra "subir uma versão nova"/"subir pro GitHub":
+processo completo (onde está o token, como commitar e dar push sem
+gravar o token em nenhum lugar rastreado) está em `ARCHITECTURE.md` →
+"Controle de versao (GitHub)". Resumindo: o token fica só em
+`.git-push-token` na raiz do projeto (fora do git, nunca commitar).
+
 ## Stack
 Python 3.13 + FastAPI + SQLite no backend (dono de toda a lógica/dados).
 As páginas HTML antigas renderizadas direto no backend (Chart.js via CDN)

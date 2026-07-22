@@ -332,6 +332,44 @@ SQLite diretamente em nenhuma hipotese, so consome os endpoints JSON.
   do lobby, ponto pulsante "Painel ao vivo" e um segundo ponto com anel
   expandindo (`animate-ping`) ao lado do titulo do grafico.
 
+## Controle de versao (GitHub)
+
+Repo: `https://github.com/ValiantyCommerce/ValiantyHUB` (branch `main`).
+Primeiro push feito em 21/07/2026, unindo o commit inicial que ja existia
+la (so backend, DRE + Dashboard) com a versao completa atual (backend
+atualizado + todo o frontend Next.js) via merge com `--allow-unrelated-histories
+-X ours` — o commit antigo continua no historico como ancestral, nada foi
+sobrescrito com force-push.
+
+**Quando o usuario pedir pra "subir uma versao nova"/"subir pro GitHub":**
+1. Ler `GITHUB_TOKEN` e `GITHUB_REPO_URL` do arquivo `.git-push-token` na
+   raiz do projeto (`Desktop/DRE/.git-push-token`, fora do git — esta no
+   `.gitignore`). **Nunca copiar o valor do token pra nenhum arquivo
+   rastreado pelo git** (nem aqui, nem em `CONTEXT.md`, nem em codigo).
+2. `git add -A && git commit -m "<resumo do que mudou>"`.
+3. Push autenticado sem deixar o token gravado em `.git/config`: usar o
+   token so na URL do comando (`git push
+   https://<token>@github.com/ValiantyCommerce/ValiantyHUB.git main`), nao
+   com `git remote set-url` (isso gravaria o token em texto puro no
+   `.git/config`, que fica em disco indefinidamente).
+4. Depois de qualquer commit/push, explicar em texto pro usuario tudo que
+   mudou nessa atualizacao (ele pede isso sempre).
+5. Se o token algum dia parar de funcionar (revogado/expirado), avisar o
+   usuario e pedir um novo — nunca inventar/reusar um token antigo.
+
+**Nota sobre o ambiente sandbox usado nas sessoes:** a pasta montada do
+Windows tem uma particularidade — comandos git que precisam escrever no
+`.git` (`add`, `commit`, `merge`) ocasionalmente deixam arquivos
+`*.lock` orfaos (`index.lock`, `HEAD.lock`, `ORIG_HEAD.lock`) porque o
+mount as vezes falha em apagar o lock antigo (`Operation not permitted`,
+o mesmo problema ja documentado abaixo pra `rm`). Se um comando git
+reclamar "Unable to create .git/X.lock: File exists", mover (`mv`, nao
+`rm`) o `.lock` orfao pra outro nome dentro do mesmo `.git/` e tentar de
+novo — geralmente resolve. Depois de um merge/commit que reportou warnings
+de "unable to unlink" mas ainda assim criou o commit (`git log` confirma),
+o estado costuma estar correto mesmo com o warning — so limpar os
+`*.lock`/`MERGE_HEAD` orfaos que sobraram antes do proximo comando.
+
 ## Pendencias / proximos passos
 
 - **`npm install` na pasta `web/` precisa rodar no Windows do usuario.**

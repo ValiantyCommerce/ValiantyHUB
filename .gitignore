@@ -23,3 +23,7 @@ Thumbs.db
 # Arquivo temporario de teste (sandbox), sem uso no projeto
 testfile.tmp
 .git-commit-msg.txt
+
+# Token de acesso do GitHub p/ automatizar "subir uma versao nova" - NUNCA
+# commitar. Ver instrucoes no proprio arquivo e em ARCHITECTURE.md.
+.git-push-token
