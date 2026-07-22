@@ -1,0 +1,200 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --background: oklch(0.99 0 0);
+  --foreground: oklch(0.15 0 0);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.15 0 0);
+  --border: oklch(0.9 0 0);
+  --muted: oklch(0.96 0 0);
+  --muted-foreground: oklch(0.45 0 0);
+  --accent: oklch(0.55 0.16 162);
+  --accent-foreground: oklch(0.99 0 0);
+  --success: oklch(0.6 0.14 150);
+  --warning: oklch(0.68 0.16 55);
+  --danger: oklch(0.55 0.2 25);
+  --accent-2: oklch(0.58 0.12 195);
+  --radius: 0.5rem;
+  --sidebar: oklch(0.98 0 0);
+  --sidebar-border: oklch(0.9 0 0);
+}
+
+.dark {
+  /* REGRA DE MARCA (definida em 21/07/2026): o sistema trabalha SO com
+     tons dark neutros + verde esmeralda. NADA de tom quente/amarelado no
+     fundo. Por isso os tokens neutros usam hue 165 (verde) com chroma
+     baixissima (0.006-0.012) — le como "preto/cinza esverdeado", nunca
+     como bege/marrom. As versoes anteriores erradas: azul/indigo (rejeitada),
+     dourado (rejeitada), e o hue quente 75/85 que deixava o fundo amarelado
+     (rejeitada). --accent = esmeralda vivido (marca/interativos); --accent-2
+     = ciano tech; --success/--danger reservados pras setas de variacao dos
+     KPIs (accent usa hue 162 levemente diferente do success 145 pra nao
+     ficarem identicos). */
+  --background: oklch(0.145 0.008 165);
+  --foreground: oklch(0.96 0.004 165);
+  --card: oklch(0.195 0.01 165);
+  --card-foreground: oklch(0.96 0.004 165);
+  --border: oklch(0.3 0.012 165);
+  --muted: oklch(0.23 0.01 165);
+  --muted-foreground: oklch(0.68 0.012 165);
+  --accent: oklch(0.78 0.18 162);
+  --accent-foreground: oklch(0.14 0.02 162);
+  --accent-2: oklch(0.78 0.12 195);
+  --success: oklch(0.74 0.16 145);
+  --warning: oklch(0.75 0.16 55);
+  --danger: oklch(0.68 0.19 25);
+  --sidebar: oklch(0.115 0.008 165);
+  --sidebar-border: oklch(0.27 0.012 165);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-border: var(--border);
+  --color-input: var(--border);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-danger: var(--danger);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-accent-2: var(--accent-2);
+  --radius-lg: var(--radius);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-sm: calc(var(--radius) - 4px);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+* {
+  border-color: var(--border);
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
+}
+
+/* Numeros financeiros: monoespacado + tabular-nums, pra colunas alinharem
+   e leitura de valores em tabela ficar mais rapida. */
+.font-tabular {
+  font-family: var(--font-mono), ui-monospace, "SFMono-Regular", monospace;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--border);
+  border-radius: 8px;
+}
+
+/* ---------------------------------------------------------------------- */
+/* Brilho ambiente (blobs esmeralda/teal). Renderizado no AppShell, cobre  */
+/* a area de conteudo inteira atras de todas as telas (pedido 21/07/2026). */
+/* ---------------------------------------------------------------------- */
+@keyframes drift-1 {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  33% { transform: translate(4%, 6%) scale(1.08); }
+  66% { transform: translate(-3%, -4%) scale(0.96); }
+}
+@keyframes drift-2 {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  33% { transform: translate(-5%, 3%) scale(0.94); }
+  66% { transform: translate(4%, -5%) scale(1.06); }
+}
+@keyframes drift-3 {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  50% { transform: translate(3%, -6%) scale(1.1); }
+}
+@keyframes drift-4 {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  40% { transform: translate(5%, 4%) scale(1.05); }
+  75% { transform: translate(-4%, 5%) scale(0.95); }
+}
+@keyframes pulse-dot {
+  0%, 100% { opacity: 1; box-shadow: 0 0 0 0 color-mix(in oklch, var(--success) 55%, transparent); }
+  50% { opacity: 0.7; box-shadow: 0 0 0 6px color-mix(in oklch, var(--success) 0%, transparent); }
+}
+
+.blob {
+  position: absolute;
+  border-radius: 9999px;
+  filter: blur(90px);
+  opacity: 0.42;
+  pointer-events: none;
+}
+.blob-1 {
+  background: color-mix(in oklch, var(--accent) 70%, transparent);
+  animation: drift-1 22s ease-in-out infinite;
+}
+.blob-2 {
+  background: color-mix(in oklch, var(--accent-2) 60%, transparent);
+  animation: drift-2 26s ease-in-out infinite;
+}
+.blob-3 {
+  background: color-mix(in oklch, var(--accent) 55%, transparent);
+  animation: drift-3 30s ease-in-out infinite;
+}
+.blob-4 {
+  background: color-mix(in oklch, var(--accent-2) 45%, transparent);
+  animation: drift-4 28s ease-in-out infinite;
+}
+
+.pulse-dot {
+  animation: pulse-dot 2s ease-in-out infinite;
+}
+
+.glass-card {
+  background: color-mix(in oklch, var(--card) 55%, transparent);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid color-mix(in oklch, var(--foreground) 10%, transparent);
+}
+
+.gradient-text {
+  background: linear-gradient(
+    100deg,
+    var(--foreground) 10%,
+    var(--accent) 45%,
+    var(--accent-2) 65%,
+    var(--foreground) 90%
+  );
+  background-size: 200% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: gradient-pan 6s linear infinite;
+}
+@keyframes gradient-pan {
+  to { background-position: 200% center; }
+}
+
+.glow-on-hover {
+  transition: box-shadow 0.3s ease, transform 0.3s ease, border-color 0.3s ease;
+}
+.glow-on-hover:hover {
+  box-shadow: 0 0 0 1px color-mix(in oklch, var(--accent) 40%, transparent),
+    0 8px 30px -8px color-mix(in oklch, var(--accent) 55%, transparent);
+  border-color: color-mix(in oklch, var(--accent) 50%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .blob-1, .blob-2, .blob-3, .blob-4, .pulse-dot, .gradient-text {
+    animation: none !important;
+  }
+}
