@@ -99,6 +99,20 @@ export const modulesRegistry: ModuleDefinition[] = [
     status: "active",
     group: "financeiro",
   },
+  {
+    slug: "precificacao",
+    name: "Precificacao",
+    description:
+      "Calculadora de preco de venda: simula o resultado no anuncio Classico e no Premium lado a lado antes de publicar ou reajustar.",
+    icon: "Tag",
+    route: "/precificacao",
+    status: "active",
+    // Sem `group` de proposito (pedido do usuario, 22/07/2026): aparece
+    // como card individual ABAIXO do grupo "Financeiro" no lobby e na
+    // sidebar, mas nao "dentro" dele (nao entra no accordion nem na pagina
+    // /financeiro). Sidebar nao mostra mais o rotulo "Outros modulos" pra
+    // isso (ver components/shell/sidebar.tsx) - so lista o modulo direto.
+  },
 ];
 
 export function getModuleBySlug(slug: string): ModuleDefinition | undefined {

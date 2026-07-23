@@ -193,6 +193,26 @@ def init_db():
             """
         )
 
+        # Calculadora de Precificacao (22/07/2026 - ver CONTEXT.md): guarda
+        # cada simulacao calculada na tela /precificacao - inputs completos
+        # + os 2 resultados (Classico e Premium), pra listar o historico
+        # abaixo do formulario. Diferente de 'custos_fixos'/'metas_mensais'
+        # (1 registro editavel por mes), aqui cada calculo vira uma linha
+        # NOVA - e uma simulacao pontual, nao um cadastro que se atualiza.
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS precificacoes (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                created_at INTEGER,
+                nome_produto TEXT,
+                modo_usado TEXT,
+                inputs_json TEXT,
+                resultado_classico_json TEXT,
+                resultado_premium_json TEXT
+            )
+            """
+        )
+
         # Alerta diario de margem critica (item 5, 21/07/2026): guarda so a
         # data (YYYY-MM-DD, horario local) do ultimo resumo enviado, pra
         # nunca mandar 2 e-mails no mesmo dia mesmo se o processo reiniciar
@@ -649,6 +669,56 @@ def list_orders_criticos_desde(timestamp_iso: str):
             (timestamp_iso,),
         ).fetchall()
         return [dict(r) for r in rows]
+
+
+def save_precificacao(inputs: dict, resultado: dict) -> int:
+    """Salva uma simulacao calculada na Calculadora de Precificacao (22/07/2026)
+    - guarda os inputs completos do formulario + os 2 resultados (Classico
+    e Premium) como JSON, pra listar o historico sem precisar recalcular
+    nada. Devolve o id da linha criada."""
+    with get_conn() as conn:
+        cursor = conn.execute(
+            """
+            INSERT INTO precificacoes (
+                created_at, nome_produto, modo_usado, inputs_json,
+                resultado_classico_json, resultado_premium_json
+            ) VALUES (?, ?, ?, ?, ?, ?)
+            """,
+            (
+                int(time.time()),
+                inputs.get("nome_produto") or "",
+                resultado.get("modo_usado"),
+                json.dumps(inputs, ensure_ascii=False),
+                json.dumps(resultado.get("classico"), ensure_ascii=False),
+                json.dumps(resultado.get("premium"), ensure_ascii=False),
+            ),
+        )
+        return cursor.lastrowid
+
+
+def list_precificacoes(limit: int = 50) -> list:
+    """Historico de simulacoes ja calculadas, mais recente primeiro -
+    usado na tela /precificacao abaixo do formulario."""
+    with get_conn() as conn:
+        rows = conn.execute(
+            "SELECT * FROM precificacoes ORDER BY id DESC LIMIT ?", (limit,)
+        ).fetchall()
+        out = []
+        for row in rows:
+            d = dict(row)
+            d["classico"] = json.loads(d.pop("resultado_classico_json") or "null")
+            d["premium"] = json.loads(d.pop("resultado_premium_json") or "null")
+            d["inputs"] = json.loads(d.pop("inputs_json") or "{}")
+            out.append(d)
+        return out
+
+
+def delete_precificacao(precificacao_id: int) -> bool:
+    """Apaga 1 simulacao do historico (botao de lixeira na tela
+    /precificacao, 22/07/2026). Devolve True se algo foi apagado."""
+    with get_conn() as conn:
+        cursor = conn.execute("DELETE FROM precificacoes WHERE id = ?", (precificacao_id,))
+        return cursor.rowcount > 0
 
 
 def get_dre_totals():

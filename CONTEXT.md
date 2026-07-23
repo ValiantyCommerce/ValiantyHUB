@@ -4,6 +4,129 @@
 > Ele resume decisões, descobertas e o estado atual pra não repetir trabalho
 > já feito (principalmente investigações que exigiram dados reais da API).
 
+## Calculadora de Precificacao - 22/07/2026 (nova feature, `/precificacao`)
+
+Pedido do usuario: uma ferramenta pra decidir o preco de venda de um
+produto (novo ou ja cadastrado) no Mercado Livre ANTES de publicar ou
+reajustar um anuncio - diferente do DRE (que reconstroi o resultado de um
+pedido ja acontecido), aqui tudo e simulado, sem integracao com o ERP
+(o produto pode nem ter SKU ainda). Mostra o resultado lado a lado no
+anuncio Classico e no Premium.
+
+**Formula** (mesma logica algebrica do DRE, generalizada pros 2 modos de
+calculo): custos fixos em R$ (Frete + Custo do Produto × Kit + Embalagem +
+Custo Operacional se em R$) e deducoes percentuais sobre o preco (Comissao
++ Imposto + Custo Operacional se em %).
+
+- **Modo A (Preco → Margem)**: dado o Preco de Venda, calcula
+  Lucro/Margem%/Markup%/ROI-Lucro%.
+- **Modo B (Margem-alvo → Preco)**: dado o Lucro Desejado (R$ ou %),
+  resolve o preco MINIMO necessario. Salvaguarda (mesmo principio do ponto
+  de equilibrio da Etapa 8): se a soma de comissao+imposto+custo
+  operacional%(+margem desejada%) passar de 100% da receita, a meta e
+  matematicamente impossivel - mostra um aviso claro em vez de um preco
+  quebrado/negativo, nunca inventa um numero.
+- **Prioridade quando os 2 vem preenchidos**: Preco de Venda vence
+  (comporta-se como Modo A); o Lucro Desejado vira so uma referencia
+  visual (`meta_referencia` no JSON - mostra se a margem/lucro resultante
+  bateu ou ficou abaixo da meta, sem derivar o preco a partir dela).
+- **Investimento (base do ROI-Lucro)** = Custo do Produto (× kit) +
+  Embalagem - NAO inclui frete nem comissao. Confirmado batendo
+  EXATAMENTE com o caso de teste numerico fornecido pelo usuario (preco
+  R$30, custo R$12, frete R$5,65, comissao 12%/17% → lucro R$8,75/R$7,25,
+  ROI +72,92%/+60,42%).
+- **Markup% e sobre o CUSTO, Margem% e sobre o PRECO** - mantidos
+  separados na tela de proposito, pra nao confundir os 2 conceitos.
+- Reaproveita `dre.classify_margem()` (mesma escala ja usada em todo o
+  HUB: ≥12,01% saudavel, 8-12% atencao, <8% critica) - nao inventa uma
+  escala nova.
+
+**Implementado**:
+- `app/precificacao.py` (novo): toda a logica pura de calculo
+  (`calcular_precificacao`, Modo A/B, salvaguarda de meta inviavel) +
+  `buscar_comissao_mlb`/`extrair_mlb_id` (integracao com a API do ML, ver
+  pendencia abaixo).
+- `app/precificacao_routes.py` (novo): `GET /api/precificacao` (historico),
+  `POST /api/precificacao` (calcula + salva + devolve historico
+  atualizado, mesmo padrao PRG-like de `POST /api/custo-fixo`),
+  `GET /api/precificacao/mlb-info` (busca comissao sugerida a partir de um
+  link/MLB). So JSON, sem versao HTML - mesmo padrao dos modulos mais
+  recentes (`dre-mensal`).
+- `app/ml_client.py`: 2 funcoes novas, `get_item(item_id)` (GET
+  /items/{id}, pra descobrir category_id e o preco atual do anuncio) e
+  `get_listing_prices(price, category_id)` (GET /sites/MLB/listing_prices
+  - ver pendencia 1 abaixo, hipotese nao confirmada).
+- `app/storage.py`: tabela nova `precificacoes` (`CREATE TABLE IF NOT
+  EXISTS`, nao mexe em nenhuma tabela existente) - cada simulacao
+  calculada vira uma linha nova (diferente de `custos_fixos`/
+  `metas_mensais`, que sao 1 registro editavel por mes; aqui e um
+  historico de simulacoes pontuais, guarda inputs completos + os 2
+  resultados como JSON). Funcoes `save_precificacao`/`list_precificacoes`.
+- `app/main.py`: registra `precificacao_router`.
+- Frontend: `web/app/precificacao/page.tsx` + `error.tsx` (novo modulo do
+  HUB, grupo "financeiro", posicionado logo apos Custo Fixo - e outra
+  ferramenta de "decidir antes de vender", mesmo espirito). Formulario
+  completo com toggles R$/% (Custo Operacional, Lucro Desejado), busca de
+  comissao por MLB, 2 cards de resultado lado a lado (Classico/Premium,
+  reaproveitando `<MargemBadge>`), toggle "Supermercado (Full Super)" so
+  informativo (ver pendencia 2), e tabela de historico. `web/lib/types.ts`
+  ganhou os tipos `Precificacao*`; `web/lib/modules-registry.ts` e
+  `web/components/shell/module-icon.tsx` (icone `Tag`) atualizados.
+
+**Testado no sandbox (22/07/2026)**:
+- Caso de teste numerico do usuario bate EXATAMENTE (comissao R$3,60/
+  R$5,10, lucro R$8,75/R$7,25, margem 29,17%/24,17%, ROI +72,92%/+60,42%
+  pro Classico/Premium).
+- Modo B (lucro desejado em % e em R$) resolve um preco que, recalculado
+  pelo Modo A, bate com o mesmo resultado (~R$30,00) - conferido nos 2
+  formatos.
+- Salvaguarda de meta inviavel (soma de percentuais >= 100%) devolve aviso
+  em vez de preco quebrado/negativo.
+- Kit (Qtd) > 1 multiplica corretamente o custo do produto e a base do
+  ROI.
+- Preco de Venda + Lucro Desejado preenchidos ao mesmo tempo: Preco de
+  Venda prevalece, `meta_referencia` mostra corretamente se bateu ou nao a
+  meta.
+- `extrair_mlb_id` reconhece link completo, MLB com/sem hifen.
+- Rotas FastAPI testadas via `TestClient` com `app/ml_client.py` mockado
+  (`get_item`/`get_listing_prices`): `POST /api/precificacao` calcula,
+  persiste e devolve historico acumulando corretamente; `GET
+  /api/precificacao/mlb-info` extrai comissao Classico/Premium da resposta
+  mockada e trata sem quebrar quando o item nao tem `category_id`.
+- Frontend: `tsc --noEmit` limpo (sem erro de TypeScript) - `node_modules`
+  ja existia no ambiente desta sessao, entao esse typecheck rodou de
+  verdade (diferente de sessoes anteriores, que so validaram por leitura
+  de codigo). `next build`/`npm run dev` real (renderizacao no navegador)
+  **nao** rodou nesta sessao.
+
+**Pendencias explicitas (fica para o usuario confirmar)**:
+
+1. **Endpoint de comissao por categoria (API do ML) - hipotese NAO
+   confirmada com dado real.** Implementado com base em: `GET
+   /items/{MLB_ID}` pra achar `category_id` e o preco atual do anuncio, e
+   `GET /sites/MLB/listing_prices?price=&category_id=` pra achar as taxas
+   de Classico (`gold_special`)/Premium (`gold_pro`) via campo
+   `sale_fee_amount` (convertido pra % aqui, dividindo pelo preco). O
+   sandbox de testes nao tem acesso a internet publica, entao so foi
+   testado com resposta MOCKADA. **Proximo passo**: o usuario colar um MLB
+   real (de um anuncio proprio) na tela `/precificacao` com o backend
+   rodando local e conferir se as comissoes pre-preenchidas batem com o
+   que o Mercado Livre realmente cobra naquele anuncio - se o formato da
+   resposta real for diferente do hipotetico, `precificacao.
+   buscar_comissao_mlb` (app/precificacao.py) e o unico lugar que precisa
+   de ajuste. Os campos de % continuam editaveis manualmente mesmo se essa
+   integracao nunca for confirmada.
+2. **Regra de taxas do "Supermercado (Full Super)" - NAO definida, por
+   falta de informacao de negocio (nao e decisao de codigo).** O toggle na
+   tela e 100% informativo: quando ligado, so mostra um aviso com link pra
+   Central de Vendedores do Mercado Livre (`vendedores.mercadolivre.com.br`
+   - link generico, pagina especifica sobre Full Super nao foi confirmada)
+   - nenhum calculo de comissao/margem muda com ele ligado. Quando o
+   usuario souber como as taxas do Full Super funcionam na pratica
+   (percentual diferente? Only algumas categorias? Custo extra de
+   armazenagem?), essa regra precisa ser perguntada/confirmada antes de
+   implementar - nao deve ser adivinhada.
+
 ## Sincronizacao em background (separar leitura da API) - 21/07/2026
 
 Problema relatado pelo usuario: `/orders`, `/repasses` e `/api/orders`
@@ -682,7 +805,7 @@ cadastrar esse valor em `/custo-fixo`, (3) rodar local e conferir
 visualmente que o campo funciona e que os pedidos futuros usam a
 alíquota certa.
 
-## Status: funcional, Etapas 1 a 5 completas e confirmadas pelo usuário. Itens 4 (exportar DRE), 5 (alerta de margem crítica) e 6 (alíquota de imposto editável) do módulo financeiro implementados em 21/07/2026; custo de reenvio Flex reembolsado adicionado ao Custo Fixo no mesmo dia. Módulo financeiro original (itens 1 a 6) completo - falta só confirmação com dados/decisões reais do usuário em alguns pontos, listados nas seções acima.
+## Status: funcional, Etapas 1 a 5 completas e confirmadas pelo usuário. Itens 4 (exportar DRE), 5 (alerta de margem crítica) e 6 (alíquota de imposto editável) do módulo financeiro implementados em 21/07/2026; custo de reenvio Flex reembolsado adicionado ao Custo Fixo no mesmo dia. Módulo financeiro original (itens 1 a 6) completo - falta só confirmação com dados/decisões reais do usuário em alguns pontos, listados nas seções acima. Calculadora de Precificação (`/precificacao`) implementada em 22/07/2026 - testada no sandbox (fórmula bate exatamente com o caso numérico do usuário), **ainda não confirmada com dados reais**: falta o usuário colar um MLB real pra validar a hipótese do endpoint de comissão, e a regra do Full Super segue indefinida (ver seção própria acima).
 Etapa 6 (graficos avancados do dashboard) implementada em 17/07/2026,
 ainda **nao confirmada com dados reais** pelo usuario (testada no sandbox
 com dados mockados, ver secao "Graficos do dashboard" abaixo).
@@ -773,6 +896,7 @@ de tela existente no HUB:
 - `dashboard.py` — agregações (KPIs, série diária, ranking de SKU) a partir do histórico salvo
 - `dashboard_routes.py` — rota `/dashboard`
 - `conciliacao_routes.py` — rotas `/repasses` e `/repasses/{order_id}` (conciliação, ver seção própria abaixo)
+- `precificacao.py` — calculadora de preço de venda (Modo A/B, Clássico x Premium), `precificacao_routes.py` — rotas `/api/precificacao*` (ver seção "Calculadora de Precificação" acima)
 
 ## Decisões e descobertas importantes (não óbvias — evitar reinvestigar)
 

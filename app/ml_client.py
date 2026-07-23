@@ -77,6 +77,26 @@ def get_shipment_lead_time(shipment_id) -> dict:
     return _get(f"/shipments/{shipment_id}", extra_headers={"x-format-new": "true"})
 
 
+def get_item(item_id) -> dict:
+    """Recurso base do item/anuncio - usado pela Calculadora de
+    Precificacao (app/precificacao.py) pra descobrir a categoria
+    (category_id) e o preco atual (price) a partir de um link/MLB colado
+    pelo usuario."""
+    return _get(f"/items/{item_id}")
+
+
+def get_listing_prices(price, category_id):
+    """HIPOTESE NAO CONFIRMADA COM DADO REAL (ver CONTEXT.md, Calculadora
+    de Precificacao, 22/07/2026 - o sandbox de testes nao tem acesso a
+    internet publica): deveria devolver as taxas de venda por modalidade de
+    anuncio (Classico 'gold_special' / Premium 'gold_pro') pra uma
+    categoria + faixa de preco. Usada so pra PRE-PREENCHER os campos de
+    comissao na Calculadora de Precificacao - o usuario sempre pode editar
+    manualmente. Precisa ser confirmada com um MLB real antes de considerar
+    essa integracao pronta."""
+    return _get("/sites/MLB/listing_prices", params={"price": price, "category_id": category_id})
+
+
 def get_payment(payment_id) -> dict:
     """Recurso de pagamento na API do Mercado Pago (dominio separado do ML,
     api.mercadopago.com). Ainda EXPLORATORIO: nao confirmado se o

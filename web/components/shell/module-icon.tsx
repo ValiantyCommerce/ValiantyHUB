@@ -9,6 +9,7 @@ import {
   Clock,
   Calculator,
   Scale,
+  Tag,
   type LucideIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -29,6 +30,7 @@ const ICONS: Record<string, LucideIcon> = {
   Clock,
   Calculator,
   Scale,
+  Tag,
 };
 
 export function ModuleIcon({

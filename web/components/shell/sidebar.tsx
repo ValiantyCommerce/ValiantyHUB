@@ -175,11 +175,10 @@ export function Sidebar() {
           );
         })}
 
-        {standalone.length > 0 && (
-          <div className="px-3 pt-3 pb-1 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
-            Outros modulos
-          </div>
-        )}
+        {/* Modulos sem grupo (ex.: Precificacao) aparecem direto abaixo dos
+            grupos, sem rotulo "Outros modulos" separando (pedido do
+            usuario, 22/07/2026) - visualmente ficam logo abaixo do
+            Financeiro, mas sem entrar no accordion dele. */}
         {standalone.map((mod) => (
           <NavLink
             key={mod.slug}

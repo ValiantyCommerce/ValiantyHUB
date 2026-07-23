@@ -326,6 +326,78 @@ export interface AlertasStatus {
   ultimo_resumo_qtd_criticos: number | null;
 }
 
+export interface PrecificacaoDeducaoLinha {
+  label: string;
+  valor: number;
+}
+
+export interface PrecificacaoMetaReferencia {
+  tipo: "valor" | "percentual";
+  meta: number;
+  bateu: boolean;
+  diferenca: number | null;
+}
+
+export interface PrecificacaoModalidadeResultado {
+  preco_venda: number | null;
+  comissao_pct: number;
+  comissao_rs?: number;
+  imposto_rs?: number;
+  custo_operacional_rs?: number;
+  lucro: number | null;
+  margem_pct: number | null;
+  margem_status: MargemStatus | null;
+  markup_pct: number | null;
+  roi_pct: number | null;
+  custo_total?: number;
+  inviavel: boolean;
+  aviso: string | null;
+  meta_referencia: PrecificacaoMetaReferencia | null;
+  deducoes: PrecificacaoDeducaoLinha[];
+}
+
+export interface PrecificacaoResultado {
+  nome_produto: string;
+  modo_usado: "A" | "B";
+  custos_fixos_rs: number;
+  investimento: number;
+  custo_produto_total: number;
+  antecipacao_pct: number | null;
+  classico: PrecificacaoModalidadeResultado;
+  premium: PrecificacaoModalidadeResultado;
+}
+
+export interface PrecificacaoHistoricoItem {
+  id: number;
+  created_at: number;
+  nome_produto: string;
+  modo_usado: string;
+  inputs: Record<string, unknown>;
+  classico: PrecificacaoModalidadeResultado;
+  premium: PrecificacaoModalidadeResultado;
+}
+
+export interface PrecificacaoCalcularResponse {
+  id: number;
+  resultado: PrecificacaoResultado;
+  historico: PrecificacaoHistoricoItem[];
+}
+
+export interface PrecificacaoHistoricoResponse {
+  historico: PrecificacaoHistoricoItem[];
+}
+
+export interface PrecificacaoMlbInfo {
+  mlb_id?: string;
+  category_id?: string;
+  item_title?: string | null;
+  item_price?: number | null;
+  preco_usado_na_consulta?: number | null;
+  comissao_classico_pct?: number | null;
+  comissao_premium_pct?: number | null;
+  erro?: string | null;
+}
+
 export interface CustoFixoResponse {
   mes: string;
   mes_label: string;

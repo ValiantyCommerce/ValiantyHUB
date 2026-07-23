@@ -19,6 +19,7 @@ from .dashboard_routes import router as dashboard_router
 from .conciliacao_routes import router as conciliacao_router
 from .custo_fixo_routes import router as custo_fixo_router
 from .dre_mensal_routes import router as dre_mensal_router
+from .precificacao_routes import router as precificacao_router
 from .config import settings, validate_settings
 
 app = FastAPI(title="DRE Automatizado - Mercado Livre")
@@ -33,7 +34,7 @@ app.add_middleware(
         "http://localhost:3000",
         "http://127.0.0.1:3000",
     ],
-    allow_methods=["GET", "POST"],
+    allow_methods=["GET", "POST", "DELETE"],
     allow_headers=["*"],
 )
 
@@ -44,6 +45,7 @@ app.include_router(dashboard_router)
 app.include_router(conciliacao_router)
 app.include_router(custo_fixo_router)
 app.include_router(dre_mensal_router)
+app.include_router(precificacao_router)
 
 
 @app.on_event("startup")

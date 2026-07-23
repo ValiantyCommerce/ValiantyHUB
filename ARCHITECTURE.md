@@ -166,8 +166,10 @@ interface ModuleDefinition {
 }
 ```
 
-Estado atual: `custo-fixo`, `dre`, `dre-mensal`, `dashboard` e
-`repasse-ml`, todos `status: "active"`.
+Estado atual: `custo-fixo`, `precificacao`, `dre`, `dre-mensal`, `dashboard`
+e `repasse-ml`, todos `status: "active"`. `precificacao` (22/07/2026) foi
+posicionado logo apos `custo-fixo` - e outra ferramenta de "decidir antes
+de vender/publicar", mesmo espirito.
 
 ## Padrao de integracao com o backend
 
@@ -245,6 +247,8 @@ consome `GET /api/sync/status` + `POST /api/sync` via `useSyncStatus()`
 | `GET /api/orders/export?limit&comp&custom&formato=xlsx\|csv\|pdf` | DRE (pedidos) | `app/export_service.py` — reusa `api_orders()`, mesmo seletor "o que compoe a margem". |
 | `GET /api/sync/status` / `POST /api/sync` / `GET /sync?next=` | Global (banner de sync) | `app/sync_service.py` — ver secao "v3" acima. |
 | `GET /api/alertas/status` / `POST /api/alertas/testar` | Dashboard (card de alerta) | `app/alerts_service.py` (novo, item 5, 21/07/2026) — resumo diario por e-mail (SMTP Gmail) quando ha pedido com margem critica nas ultimas 24h; loop de background separado (`background_alertas_loop`, checa a cada 10 min), desligado por padrao (`ALERTAS_EMAIL_ATIVO=0`). |
+| `GET /api/precificacao?limit` / `POST /api/precificacao` | Precificacao | `app/precificacao.py` (novo, 22/07/2026 — ver CONTEXT.md) — calculadora de preco (Modo A "preco->margem" / Modo B "margem->preco"), Classico x Premium lado a lado. `POST` calcula, persiste (`storage.save_precificacao`) e devolve o resultado + historico atualizado (padrao PRG-like). |
+| `GET /api/precificacao/mlb-info?mlb&preco` | Precificacao | `precificacao.buscar_comissao_mlb` — pre-preenche comissao Classico/Premium a partir de um link/MLB colado (hipotese do endpoint `listing_prices` AINDA NAO confirmada com dado real, ver CONTEXT.md pendencia 1). |
 
 Todos testados no sandbox com `TestClient` do FastAPI e pedidos sinteticos
 (2 SKUs, 1 pago, 1 cancelado) antes de aplicar — os totais batem com o
@@ -434,3 +438,13 @@ o estado costuma estar correto mesmo com o warning — so limpar os
   visualmente.
 - Shopee, TikTok Shop, Inter: aguardando credenciais e pedido explicito do
   usuario antes de qualquer codigo.
+- **Calculadora de Precificacao (22/07/2026)**: `web/app/precificacao/
+  page.tsx` foi validado com `tsc --noEmit` (limpo, sem erro de
+  TypeScript — `node_modules` ja existia nesta sessao) + testes de backend
+  via `TestClient` com `ml_client` mockado, mas **nao** por
+  `npm run build`/`npm run dev` real no navegador. Falta o usuario: (1)
+  rodar local e conferir visualmente o formulario, os 2 cards de resultado
+  e o historico; (2) colar um MLB real pra confirmar (ou corrigir) a
+  hipotese do endpoint de comissao — ver CONTEXT.md, secao "Calculadora de
+  Precificacao", pendencias 1 e 2 (endpoint de comissao e regra do Full
+  Super, respectivamente).
