@@ -67,8 +67,8 @@ def login():
     return HTMLResponse(
         "<h1>Passo 1 de 2</h1>"
         f"<p><a href='{url}' target='_blank'>Clique aqui para autorizar no Mercado Livre</a></p>"
-        "<p>Depois de autorizar, voce cai numa pagina (httpbin.org) mostrando os "
-        "parametros da URL. Copie a URL completa da barra de enderecos e cole em "
+        "<p>Depois de autorizar, você cai numa página (httpbin.org) mostrando os "
+        "parâmetros da URL. Copie a URL completa da barra de endereços e cole em "
         "<a href='/finish'>/finish</a>.</p>"
     )
 
@@ -86,7 +86,7 @@ def _exchange_code_for_token(code: str, state: str) -> HTMLResponse:
     verifier = storage.pop_oauth_state(state)
     if not verifier:
         return HTMLResponse(
-            "<h1>State invalido ou expirado</h1>"
+            "<h1>State inválido ou expirado</h1>"
             "<p>Tente fazer login novamente em <a href='/login'>/login</a>.</p>",
             status_code=400,
         )
@@ -119,7 +119,7 @@ def _exchange_code_for_token(code: str, state: str) -> HTMLResponse:
         "<h1>Autenticado com sucesso!</h1>"
         "<p>Tokens salvos no banco local. Pode fechar esta aba.</p>"
         f"<p>User ID: {data.get('user_id')}</p>"
-        "<p><a href='/'>Voltar para a pagina inicial</a></p>"
+        "<p><a href='/'>Voltar para a página inicial</a></p>"
     )
 
 
@@ -128,7 +128,7 @@ def finish_form():
     return (
         "<h1>Passo 2 de 2</h1>"
         "<form method='post' action='/finish'>"
-        "<p>Cole aqui a URL completa para onde voce foi redirecionado "
+        "<p>Cole aqui a URL completa para onde você foi redirecionado "
         "(com ?code=...&amp;state=...):</p>"
         "<input type='text' name='raw_url' style='width:500px' autofocus />"
         "<button type='submit'>Concluir login</button>"
@@ -141,7 +141,7 @@ def finish_submit(raw_url: str = Form(...)):
     code, state = _extract_code_state(raw_url)
     if not code or not state:
         return HTMLResponse(
-            "<h1>Nao encontrei code/state nessa URL</h1>"
+            "<h1>Não encontrei code/state nessa URL</h1>"
             "<p>Confira se colou a URL inteira (com http/https e a query string) "
             "e tente de novo.</p><p><a href='/finish'>Voltar</a></p>",
             status_code=400,
@@ -154,10 +154,10 @@ def callback(request: Request, code: str = None, state: str = None, error: str =
     """Usada automaticamente somente se ML_REDIRECT_URI apontar para este servidor
     (ex: quando voce tiver um dominio HTTPS proprio)."""
     if error:
-        return HTMLResponse(f"<h1>Erro na autorizacao</h1><p>{error}</p>", status_code=400)
+        return HTMLResponse(f"<h1>Erro na autorização</h1><p>{error}</p>", status_code=400)
     if not code or not state:
         return HTMLResponse(
-            "<h1>Callback invalido</h1><p>Faltando code ou state na URL.</p>",
+            "<h1>Callback inválido</h1><p>Faltando code ou state na URL.</p>",
             status_code=400,
         )
     return _exchange_code_for_token(code, state)
@@ -167,7 +167,7 @@ def refresh_access_token() -> dict:
     """Renova o access_token usando o refresh_token salvo."""
     tokens = storage.get_tokens()
     if not tokens:
-        raise RuntimeError("Nenhum token salvo. Faca login em /login primeiro.")
+        raise RuntimeError("Nenhum token salvo. Faça login em /login primeiro.")
 
     token_url = f"{settings.ML_API_BASE}/oauth/token"
     payload = {
@@ -192,7 +192,7 @@ def get_valid_access_token() -> str:
     """Retorna um access_token valido, renovando automaticamente se necessario."""
     tokens = storage.get_tokens()
     if not tokens:
-        raise RuntimeError("Nenhum token salvo. Faca login em /login primeiro.")
+        raise RuntimeError("Nenhum token salvo. Faça login em /login primeiro.")
 
     if int(time.time()) >= tokens["expires_at"] - 60:
         tokens = refresh_access_token()

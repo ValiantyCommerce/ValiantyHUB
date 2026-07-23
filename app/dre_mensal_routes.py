@@ -164,7 +164,7 @@ def api_dre_mensal_export(mes: str = None, formato: str = "xlsx"):
     so formata o download em app/export_service.py."""
     formato = (formato or "xlsx").lower()
     if formato not in _EXPORT_CONTENT_TYPES:
-        return JSONResponse({"error": True, "message": "Formato invalido. Use xlsx, csv ou pdf."}, status_code=400)
+        return JSONResponse({"error": True, "message": "Formato inválido. Use xlsx, csv ou pdf."}, status_code=400)
 
     payload = api_dre_mensal(mes)
     if isinstance(payload, JSONResponse):

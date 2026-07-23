@@ -19,7 +19,7 @@ export function PageToolbar({
     <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
       <span>
         {fetchedAt
-          ? `Atualizado as ${fetchedAt.toLocaleTimeString("pt-BR")}`
+          ? `Atualizado às ${fetchedAt.toLocaleTimeString("pt-BR")}`
           : "Carregando..."}
         {autoRefreshLabel ? ` · ${autoRefreshLabel}` : ""}
       </span>

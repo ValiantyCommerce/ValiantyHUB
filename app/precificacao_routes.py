@@ -51,7 +51,7 @@ def api_precificacao_mlb_info(mlb: str, preco: float = None):
         return precificacao.buscar_comissao_mlb(mlb, preco)
     except Exception:
         return JSONResponse(
-            {"erro": "Erro inesperado ao buscar dados do anuncio.", "traceback": traceback.format_exc()},
+            {"erro": "Erro inesperado ao buscar dados do anúncio.", "traceback": traceback.format_exc()},
             status_code=500,
         )
 
@@ -72,7 +72,7 @@ def api_precificacao_apagar(precificacao_id: int):
         return {"apagou": apagou, "historico": storage.list_precificacoes(50)}
     except Exception:
         return JSONResponse(
-            {"error": True, "message": "Erro ao apagar simulacao", "traceback": traceback.format_exc()},
+            {"error": True, "message": "Erro ao apagar simulação", "traceback": traceback.format_exc()},
             status_code=500,
         )
 
@@ -93,6 +93,6 @@ def api_precificacao_calcular(payload: PrecificacaoPayload):
         }
     except Exception:
         return JSONResponse(
-            {"error": True, "message": "Erro ao calcular precificacao", "traceback": traceback.format_exc()},
+            {"error": True, "message": "Erro ao calcular precificação", "traceback": traceback.format_exc()},
             status_code=500,
         )

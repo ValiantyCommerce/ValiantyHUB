@@ -125,7 +125,7 @@ export function Sidebar() {
         </div>
         <div className="leading-tight">
           <p className="text-sm font-semibold">Valianty HUB</p>
-          <p className="text-[11px] text-muted-foreground">Gestao interna</p>
+          <p className="text-[11px] text-muted-foreground">Gestão interna</p>
         </div>
       </Link>
 

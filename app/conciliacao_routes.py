@@ -70,16 +70,16 @@ def _fmt_sync_status():
     st = sync_service.get_status()
     segs = st.get("segundos_desde_ultima_sincronizacao")
     if segs is None:
-        texto = "ainda sem nenhuma sincronizacao concluida"
+        texto = "ainda sem nenhuma sincronização concluída"
     elif segs < 60:
         texto = "agora mesmo"
     elif segs < 3600:
-        texto = f"ha {segs // 60} min"
+        texto = f"há {segs // 60} min"
     else:
-        texto = f"ha {segs // 3600}h{(segs % 3600) // 60:02d}"
+        texto = f"há {segs // 3600}h{(segs % 3600) // 60:02d}"
     aviso_erro = ""
     if st.get("ultimo_erro"):
-        aviso_erro = f" <span style='color:#a60'>(aviso na ultima sincronizacao: {st['ultimo_erro']})</span>"
+        aviso_erro = f" <span style='color:#a60'>(aviso na última sincronização: {st['ultimo_erro']})</span>"
     sincronizando = " <b style='color:#2563eb'>- sincronizando agora em segundo plano...</b>" if st.get("sincronizando") else ""
     return f"Dados atualizados {texto}{sincronizando}{aviso_erro}"
 
@@ -90,7 +90,7 @@ def _linha_pendente(r):
     if dias is not None and dias > 30:
         alerta = (
             " <span style='color:#c0392b;font-weight:bold'>"
-            "&#9888; pendente ha mais tempo que o comum - vale checar mediacao/devolucao</span>"
+            "&#9888; pendente há mais tempo que o comum - vale checar mediação/devolução</span>"
         )
     prazo_html = "-"
     if r.get("prazo_entrega_estourado"):
@@ -103,7 +103,7 @@ def _linha_pendente(r):
         f"<td>{_fmt_data_br(r.get('date_created'))}</td>"
         f"<td>{dias if dias is not None else '-'} dia(s){alerta}</td>"
         f"<td>{_fmt(r.get('net_received_amount'))}</td>"
-        f"<td>{_fmt_data_br(r.get('money_release_date'))} <span style='color:#888;font-size:0.85em'>(previsao)</span></td>"
+        f"<td>{_fmt_data_br(r.get('money_release_date'))} <span style='color:#888;font-size:0.85em'>(previsão)</span></td>"
         f"<td>{prazo_html}</td>"
         f"<td>{_fmt(r.get('taxas_mp_extra'))}</td>"
         "</tr>"
@@ -162,7 +162,7 @@ def repasses_page(limit: int = Query(30, le=50), sync: int = Query(0)):
         totais = storage.get_repasses_totais()
     except Exception:
         return HTMLResponse(
-            f"<h1>Erro ao montar a pagina</h1><pre>{traceback.format_exc()}</pre>",
+            f"<h1>Erro ao montar a página</h1><pre>{traceback.format_exc()}</pre>",
             status_code=500,
         )
 
@@ -171,7 +171,7 @@ def repasses_page(limit: int = Query(30, le=50), sync: int = Query(0)):
     cards = (
         "<div style='display:flex;gap:16px;margin:16px 0;flex-wrap:wrap'>"
         "<div style='border:1px solid #ddd;border-radius:8px;padding:14px;min-width:200px'>"
-        "<div style='font-size:0.85em;color:#666'>Ja recebido (liberado)</div>"
+        "<div style='font-size:0.85em;color:#666'>Já recebido (liberado)</div>"
         f"<div style='font-size:1.4em;font-weight:bold;color:#1a7f37'>{_fmt(totais['total_recebido'])}</div>"
         f"<div style='font-size:0.8em;color:#888'>{totais['qtd_recebidos']} pedido(s)</div>"
         "</div>"
@@ -184,16 +184,16 @@ def repasses_page(limit: int = Query(30, le=50), sync: int = Query(0)):
             "<div style='border:1px solid #c0392b;border-radius:8px;padding:14px;min-width:200px;background:#fdecea'>"
             "<div style='font-size:0.85em;color:#666'>&#9888; Prazo de entrega estourado, dinheiro retido</div>"
             f"<div style='font-size:1.4em;font-weight:bold;color:#c0392b'>{totais['qtd_atrasados']}</div>"
-            "<div style='font-size:0.8em;color:#888'>pedido(s) - ver secao abaixo</div>"
+            "<div style='font-size:0.8em;color:#888'>pedido(s) - ver seção abaixo</div>"
             "</div>"
             if totais.get("qtd_atrasados")
             else ""
         )
         + (
             "<div style='border:1px solid #c0392b;border-radius:8px;padding:14px;min-width:200px;background:#fdecea'>"
-            "<div style='font-size:0.85em;color:#666'>Sem conciliacao confirmada</div>"
+            "<div style='font-size:0.85em;color:#666'>Sem conciliação confirmada</div>"
             f"<div style='font-size:1.4em;font-weight:bold;color:#c0392b'>{totais['qtd_erro']}</div>"
-            "<div style='font-size:0.8em;color:#888'>pedido(s) - ver secao de erros abaixo</div>"
+            "<div style='font-size:0.8em;color:#888'>pedido(s) - ver seção de erros abaixo</div>"
             "</div>"
             if totais["qtd_erro"]
             else ""
@@ -204,7 +204,7 @@ def repasses_page(limit: int = Query(30, le=50), sync: int = Query(0)):
     tabela_pendentes = (
         "<table border='1' cellpadding='6' style='border-collapse:collapse'>"
         "<tr><th>Pedido</th><th>Data da venda</th><th>Dias desde a venda</th>"
-        "<th>Valor liquido previsto</th><th>Previsao de liberacao</th>"
+        "<th>Valor líquido previsto</th><th>Previsão de liberação</th>"
         "<th>Prazo de entrega</th><th>Taxas MP extra</th></tr>"
         + "".join(_linha_pendente(r) for r in pendentes)
         + "</table>"
@@ -217,9 +217,9 @@ def repasses_page(limit: int = Query(30, le=50), sync: int = Query(0)):
         bloco_atrasados = (
             "<div style='border:1px solid #c0392b;border-radius:8px;padding:14px;margin:16px 0;background:#fdecea'>"
             "<h2 style='margin-top:0;color:#c0392b'>&#9888; Prazo de entrega estourado com dinheiro retido</h2>"
-            "<p style='color:#666'>A data prometida de entrega ao comprador ja passou e o Mercado Pago "
-            "ainda nao liberou o dinheiro dessas vendas. Vale checar se houve atraso no envio, "
-            "extravio ou mediacao aberta.</p>"
+            "<p style='color:#666'>A data prometida de entrega ao comprador já passou e o Mercado Pago "
+            "ainda não liberou o dinheiro dessas vendas. Vale checar se houve atraso no envio, "
+            "extravio ou mediação aberta.</p>"
             "<table border='1' cellpadding='6' style='border-collapse:collapse'>"
             "<tr><th>Pedido</th><th>Data da venda</th><th>Prazo prometido</th>"
             "<th>Status do envio</th><th>Dias desde a venda</th><th>Valor retido</th></tr>"
@@ -231,20 +231,20 @@ def repasses_page(limit: int = Query(30, le=50), sync: int = Query(0)):
     tabela_recebidos = (
         "<table border='1' cellpadding='6' style='border-collapse:collapse'>"
         "<tr><th>Pedido</th><th>Data da venda</th><th>Data em que caiu</th>"
-        "<th>Valor liquido recebido</th><th>Taxas MP extra</th></tr>"
+        "<th>Valor líquido recebido</th><th>Taxas MP extra</th></tr>"
         + "".join(_linha_recebido(r) for r in recebidos)
         + "</table>"
         if recebidos
-        else "<p style='color:#888'>Nenhum pedido liberado ainda no historico salvo.</p>"
+        else "<p style='color:#888'>Nenhum pedido liberado ainda no histórico salvo.</p>"
     )
 
     bloco_erros = ""
     if erros:
         bloco_erros = (
-            "<h2 style='margin-top:32px;color:#c0392b'>Sem conciliacao confirmada</h2>"
-            "<p style='color:#666'>Nao consegui buscar o pagamento desses pedidos na API do "
-            "Mercado Pago (erro de rede, permissao, ou pedido sem payment_id). O lucro liquido "
-            "desses pedidos NAO esta sendo mostrado em lugar nenhum ate isso ser resolvido.</p>"
+            "<h2 style='margin-top:32px;color:#c0392b'>Sem conciliação confirmada</h2>"
+            "<p style='color:#666'>Não consegui buscar o pagamento desses pedidos na API do "
+            "Mercado Pago (erro de rede, permissão, ou pedido sem payment_id). O lucro líquido "
+            "desses pedidos NÃO está sendo mostrado em lugar nenhum até isso ser resolvido.</p>"
             "<table border='1' cellpadding='6' style='border-collapse:collapse'>"
             "<tr><th>Pedido</th><th>Data da venda</th><th>Erro</th></tr>"
             + "".join(_linha_erro(r) for r in erros)
@@ -252,16 +252,16 @@ def repasses_page(limit: int = Query(30, le=50), sync: int = Query(0)):
         )
 
     return HTMLResponse(
-        f"<h1>Conciliacao de repasses</h1>"
+        f"<h1>Conciliação de repasses</h1>"
         f"<p style='color:#666'>{_fmt_sync_status()} - lido direto do banco local "
-        f"(instantaneo), verificando os {limit} pedidos mais recentes salvos.</p>"
+        f"(instantâneo), verificando os {limit} pedidos mais recentes salvos.</p>"
         f"{cards}"
         f"{bloco_atrasados}"
         "<h2>A receber</h2>"
-        "<p style='color:#666'>Dinheiro que ja foi calculado mas o Mercado Pago ainda nao "
+        "<p style='color:#666'>Dinheiro que já foi calculado mas o Mercado Pago ainda não "
         "liberou pra sua conta.</p>"
         f"{tabela_pendentes}"
-        "<h2 style='margin-top:32px'>Ja recebido</h2>"
+        "<h2 style='margin-top:32px'>Já recebido</h2>"
         f"{tabela_recebidos}"
         f"{bloco_erros}"
         f"<p style='margin-top:16px'><a href='/sync?next=/repasses%3Flimit%3D{limit}'>Sincronizar agora com o Mercado Livre</a> | "
@@ -289,7 +289,7 @@ def repasse_detalhe(order_id: str, sync: int = Query(0)):
     r = storage.get_order_dre(order_id)
     if not r:
         return HTMLResponse(
-            f"<h1>Pedido {order_id} ainda nao esta no banco local</h1>"
+            f"<h1>Pedido {order_id} ainda não está no banco local</h1>"
             f"<p><a href='/repasses/{order_id}?sync=1'>Buscar agora na API</a> ou "
             "<a href='/repasses'>voltar pra lista</a>.</p>",
             status_code=404,
@@ -311,9 +311,9 @@ def repasse_detalhe(order_id: str, sync: int = Query(0)):
     )
 
     if r.get("venda_nula"):
-        status_repasse = "<b style='color:#999'>Venda nula (cancelada/invalida) - nao gera repasse</b>"
+        status_repasse = "<b style='color:#999'>Venda nula (cancelada/inválida) - não gera repasse</b>"
     elif r.get("conciliacao_erro"):
-        status_repasse = f"<b style='color:#c0392b'>Conciliacao nao confirmada: {r['conciliacao_erro']}</b>"
+        status_repasse = f"<b style='color:#c0392b'>Conciliação não confirmada: {r['conciliacao_erro']}</b>"
     elif r.get("money_release_status") == "released":
         status_repasse = (
             f"<b style='color:#1a7f37'>Recebido</b> em {_fmt_data_br(r.get('money_release_date'))}"
@@ -322,12 +322,12 @@ def repasse_detalhe(order_id: str, sync: int = Query(0)):
         dias = _dias_desde(r.get("date_created"))
         previsao = _fmt_data_br(r.get("money_release_date"))
         status_repasse = (
-            f"<b style='color:#b8860b'>Ainda pendente</b> - vendido ha {dias if dias is not None else '?'} dia(s). "
-            f"Previsao de liberacao informada pelo Mercado Pago: <b>{previsao}</b> "
-            "<span style='font-size:0.85em;color:#888'>(e uma previsao calculada pela API, pode mudar)</span>."
+            f"<b style='color:#b8860b'>Ainda pendente</b> - vendido há {dias if dias is not None else '?'} dia(s). "
+            f"Previsão de liberação informada pelo Mercado Pago: <b>{previsao}</b> "
+            "<span style='font-size:0.85em;color:#888'>(é uma previsão calculada pela API, pode mudar)</span>."
         )
     else:
-        status_repasse = "<b style='color:#888'>Sem informacao de conciliacao ainda</b>"
+        status_repasse = "<b style='color:#888'>Sem informação de conciliação ainda</b>"
 
     bloco_nao_classificados = ""
     if outros_charges:
@@ -336,10 +336,10 @@ def repasse_detalhe(order_id: str, sync: int = Query(0)):
         )
         bloco_nao_classificados = (
             "<div style='border:1px solid #c0392b;border-radius:8px;padding:12px;margin-top:16px;background:#fdecea'>"
-            "<b style='color:#c0392b'>Cobranca(s) no pagamento que o sistema nao sabe classificar:</b>"
+            "<b style='color:#c0392b'>Cobrança(s) no pagamento que o sistema não sabe classificar:</b>"
             f"<ul>{linhas}</ul>"
-            "<p style='font-size:0.85em'>Essas cobrancas NAO foram descontadas do lucro liquido "
-            "(pra nao descontar errado sem confirmar o que sao). Confira manualmente.</p>"
+            "<p style='font-size:0.85em'>Essas cobranças NÃO foram descontadas do lucro líquido "
+            "(pra não descontar errado sem confirmar o que são). Confira manualmente.</p>"
             "</div>"
         )
 
@@ -353,7 +353,7 @@ def repasse_detalhe(order_id: str, sync: int = Query(0)):
                 f"<p>Prometido ao comprador para {_fmt_data_br(r.get('estimated_delivery_date'))}, "
                 f"status atual do envio: {label_shipment_status(r.get('shipment_status'))} / "
                 f"{label_shipment_substatus(r.get('shipment_substatus'))}. "
-                "E o dinheiro ainda nao foi liberado.</p>"
+                "E o dinheiro ainda não foi liberado.</p>"
                 "</div>"
             )
         elif r.get("estimated_delivery_date"):
@@ -366,7 +366,7 @@ def repasse_detalhe(order_id: str, sync: int = Query(0)):
             )
         elif r.get("lead_time_erro"):
             bloco_prazo = (
-                f"<p style='color:#a60'>Nao consegui verificar o prazo de entrega: {r['lead_time_erro']}</p>"
+                f"<p style='color:#a60'>Não consegui verificar o prazo de entrega: {r['lead_time_erro']}</p>"
             )
 
     return HTMLResponse(
@@ -374,31 +374,31 @@ def repasse_detalhe(order_id: str, sync: int = Query(0)):
         f"<p>Status do pedido: {label_order_status(r.get('status'))} | Data da venda: {_fmt_data_br(r.get('date_created'))}</p>"
         f"<div style='border:1px solid #ccc;border-radius:8px;padding:14px;max-width:520px;margin:12px 0'>"
         f"<p style='font-size:1.1em'>{status_repasse}</p>"
-        f"<p>Valor liquido {'recebido' if r.get('money_release_status') == 'released' else 'previsto'}: "
+        f"<p>Valor líquido {'recebido' if r.get('money_release_status') == 'released' else 'previsto'}: "
         f"<b>{_fmt(r.get('net_received_amount'))}</b></p>"
         f"<p>Payment ID: {r.get('payment_id') or '-'}</p>"
         f"<p>Valor reembolsado ao comprador: {_fmt(r.get('valor_reembolsado'))}</p>"
         "</div>"
         f"{bloco_prazo}"
-        "<h2>Composicao do DRE</h2>"
+        "<h2>Composição do DRE</h2>"
         "<table border='1' cellpadding='6' style='border-collapse:collapse;max-width:420px'>"
         f"<tr><td>Receita bruta</td><td>{_fmt(r.get('receita_bruta'))}</td></tr>"
-        f"<tr><td>Comissao ML</td><td>-{_fmt(r.get('comissao_ml'))}</td></tr>"
+        f"<tr><td>Comissão ML</td><td>-{_fmt(r.get('comissao_ml'))}</td></tr>"
         f"<tr><td>Frete</td><td>-{_fmt(r.get('frete'))}</td></tr>"
-        f"<tr><td>Compensacao Flex</td><td>+{_fmt(r.get('compensacao_flex'))}</td></tr>"
+        f"<tr><td>Compensação Flex</td><td>+{_fmt(r.get('compensacao_flex'))}</td></tr>"
         f"<tr><td>Taxas MP extra (mp_processing_fee, financiamento, etc.)</td><td>-{_fmt(r.get('taxas_mp_extra'))}</td></tr>"
         f"<tr><td>Custo do produto</td><td>-{_fmt(r.get('custo_produto'))}</td></tr>"
         f"<tr><td>Imposto</td><td>-{_fmt(r.get('imposto'))}</td></tr>"
         f"<tr><td>Reembolso ao comprador</td><td>-{_fmt(r.get('valor_reembolsado'))}</td></tr>"
-        f"<tr><td><b>Lucro liquido</b></td><td><b>{_fmt(r.get('lucro_liquido'))}</b></td></tr>"
+        f"<tr><td><b>Lucro líquido</b></td><td><b>{_fmt(r.get('lucro_liquido'))}</b></td></tr>"
         "</table>"
         f"{bloco_nao_classificados}"
         "<h2 style='margin-top:24px'>Itens</h2>"
         "<table border='1' cellpadding='6' style='border-collapse:collapse'>"
-        "<tr><th>Item</th><th>SKU</th><th>Preco unit.</th><th>Custo unit.</th></tr>"
+        "<tr><th>Item</th><th>SKU</th><th>Preço unit.</th><th>Custo unit.</th></tr>"
         f"{itens_html}"
         "</table>"
-        f"<p style='margin-top:16px'><a href='/repasses/{order_id}?sync=1'>Forcar re-sincronizar este pedido</a> | "
+        f"<p style='margin-top:16px'><a href='/repasses/{order_id}?sync=1'>Forçar re-sincronizar este pedido</a> | "
         f"<a href='/debug/payment/{order_id}'>Ver JSON bruto do pagamento</a> | "
         "<a href='/repasses'>Voltar pra lista</a></p>"
     )
@@ -434,7 +434,7 @@ def api_repasses(limit: int = Query(30, le=50), sync: int = Query(0)):
         totais = storage.get_repasses_totais()
     except Exception:
         return JSONResponse(
-            {"error": True, "message": "Erro ao montar a pagina", "traceback": traceback.format_exc()},
+            {"error": True, "message": "Erro ao montar a página", "traceback": traceback.format_exc()},
             status_code=500,
         )
 

@@ -88,9 +88,9 @@ export default function DreMensalPage() {
           <div>
             <AlertTitle>Sem vendas pagas registradas em {data.mes_label}</AlertTitle>
             <AlertDescription>
-              O DRE deste mes esta zerado - diferente do modulo Custo Fixo, aqui NAO usamos o
-              historico de outro mes como aproximacao (um relatorio fechado do mes precisa ser
-              so daquele mes).
+              O DRE deste mês está zerado - diferente do módulo Custo Fixo, aqui NÃO usamos o
+              histórico de outro mês como aproximação (um relatório fechado do mês precisa ser
+              só daquele mês).
             </AlertDescription>
           </div>
         </Alert>
@@ -100,8 +100,8 @@ export default function DreMensalPage() {
         <Alert variant="warning">
           <AlertTitle>Nenhum custo fixo cadastrado ainda</AlertTitle>
           <AlertDescription>
-            O &quot;Lucro Liquido Final&quot; abaixo esta igual ao Lucro Operacional (custo fixo
-            R$ 0,00) ate voce cadastrar em /custo-fixo.
+            O &quot;Lucro Líquido Final&quot; abaixo está igual ao Lucro Operacional (custo fixo
+            R$ 0,00) até você cadastrar em /custo-fixo.
           </AlertDescription>
         </Alert>
       )}
@@ -109,10 +109,10 @@ export default function DreMensalPage() {
         <Alert>
           <Info className="mt-0.5 size-4 shrink-0" />
           <div>
-            <AlertTitle>Custo fixo de {data.mes_label} ainda nao cadastrado</AlertTitle>
+            <AlertTitle>Custo fixo de {data.mes_label} ainda não cadastrado</AlertTitle>
             <AlertDescription>
-              Usando o ultimo mes cadastrado ({labelMes(data.custo_fixo_mes_usado ?? "")}) como
-              aproximacao. Cadastre o de {data.mes_label} em /custo-fixo pra um numero exato.
+              Usando o último mês cadastrado ({labelMes(data.custo_fixo_mes_usado ?? "")}) como
+              aproximação. Cadastre o de {data.mes_label} em /custo-fixo pra um número exato.
             </AlertDescription>
           </div>
         </Alert>
@@ -127,8 +127,8 @@ export default function DreMensalPage() {
         </CardHeader>
         <CardContent className="space-y-0.5">
           <DreLine label="Receita Bruta" value={dre.receita_bruta} strong />
-          <DreLine label="(-) Comissao ML" value={-dre.comissao_ml} />
-          <DreLine label="(-) Frete liquido" value={-dre.frete_liquido} />
+          <DreLine label="(-) Comissão ML" value={-dre.comissao_ml} />
+          <DreLine label="(-) Frete líquido" value={-dre.frete_liquido} />
           <DreLine label="(-) Taxas extra do Mercado Pago" value={-dre.taxas_mp_extra} />
           <DreLine label="(-) Reembolsos a compradores" value={-dre.reembolsos} />
           <DreLine label="(-) Custo do Produto" value={-dre.custo_produto} />
@@ -140,10 +140,10 @@ export default function DreMensalPage() {
             strong
             badge={<MargemBadge status={classifyMargem(dre.margem_operacional_pct)} value={dre.margem_operacional_pct} />}
           />
-          <DreLine label="(-) Custo Fixo do mes" value={-dre.custo_fixo_total} />
+          <DreLine label="(-) Custo Fixo do mês" value={-dre.custo_fixo_total} />
           <div className="my-2 border-t border-border" />
           <DreLine
-            label="(=) Lucro Liquido Final"
+            label="(=) Lucro Líquido Final"
             value={dre.lucro_liquido_final}
             strong
             big
@@ -157,10 +157,10 @@ export default function DreMensalPage() {
       <MetaCard mes={mes} data={data} onSaved={setData} />
 
       <p className="text-xs text-muted-foreground">
-        Formula por pedido (mesma do modulo DRE): Receita Bruta − Comissao ML − Frete − Custo do
-        Produto + Compensacao Flex − Taxas extra do Mercado Pago − Reembolsos − Imposto = Lucro
-        Operacional do pedido. Este relatorio soma todos os pedidos pagos do mes e desconta o
-        Custo Fixo total do periodo (cadastrado em /custo-fixo) pra chegar no Lucro Liquido Final.
+        Fórmula por pedido (mesma do módulo DRE): Receita Bruta − Comissão ML − Frete − Custo do
+        Produto + Compensação Flex − Taxas extra do Mercado Pago − Reembolsos − Imposto = Lucro
+        Operacional do pedido. Este relatório soma todos os pedidos pagos do mês e desconta o
+        Custo Fixo total do período (cadastrado em /custo-fixo) pra chegar no Lucro Líquido Final.
       </p>
     </div>
   );
@@ -181,12 +181,12 @@ function ComparacaoCard({ mom, yoy }: { mom: DreMensalComparacao; yoy: DreMensal
               <VariacaoBadge pct={comp.variacao_receita_pct} />
             </div>
             <div className="text-right">
-              <p className="text-xs text-muted-foreground">Lucro Liquido Final</p>
+              <p className="text-xs text-muted-foreground">Lucro Líquido Final</p>
               <VariacaoBadge pct={comp.variacao_lucro_pct} />
             </div>
           </div>
         ) : (
-          <span className="text-sm text-muted-foreground">Sem vendas registradas nesse mes</span>
+          <span className="text-sm text-muted-foreground">Sem vendas registradas nesse mês</span>
         )}
       </div>
     );
@@ -195,11 +195,11 @@ function ComparacaoCard({ mom, yoy }: { mom: DreMensalComparacao; yoy: DreMensal
   return (
     <Card>
       <CardHeader className="pb-1">
-        <CardTitle className="text-foreground">Comparacao com outros periodos</CardTitle>
+        <CardTitle className="text-foreground">Comparação com outros períodos</CardTitle>
       </CardHeader>
       <CardContent className="divide-y divide-border">
-        <Linha comp={mom} tituloVs="Vs. mes anterior (MoM)" />
-        <Linha comp={yoy} tituloVs="Vs. mesmo mes do ano passado (YoY)" />
+        <Linha comp={mom} tituloVs="Vs. mês anterior (MoM)" />
+        <Linha comp={yoy} tituloVs="Vs. mesmo mês do ano passado (YoY)" />
       </CardContent>
     </Card>
   );
@@ -286,7 +286,7 @@ function MetaCard({
             )}
           </div>
           <div className="space-y-1">
-            <label className="text-sm font-medium">Meta de Margem Liquida Final (%)</label>
+            <label className="text-sm font-medium">Meta de Margem Líquida Final (%)</label>
             <div className="flex items-center gap-2">
               <Input
                 type="number"
@@ -378,7 +378,7 @@ function MonthSelector({ mes, onChange }: { mes: string; onChange: (m: string) =
       </Button>
       {mes !== hoje && (
         <Button variant="ghost" size="sm" onClick={() => onChange(hoje)}>
-          Voltar pro mes atual
+          Voltar pro mês atual
         </Button>
       )}
     </div>

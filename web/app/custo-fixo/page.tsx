@@ -149,9 +149,9 @@ export default function CustoFixoPage() {
         <Alert>
           <Info className="mt-0.5 size-4 shrink-0" />
           <div>
-            <AlertTitle>Ainda nao ha calculo salvo pra {data.mes_label}</AlertTitle>
+            <AlertTitle>Ainda não há cálculo salvo pra {data.mes_label}</AlertTitle>
             <AlertDescription>
-              Campos pre-preenchidos com os valores de {labelMes(data.mes_fallback_usado ?? "")}.
+              Campos pré-preenchidos com os valores de {labelMes(data.mes_fallback_usado ?? "")}.
               Ajuste o que mudou e clique em salvar.
             </AlertDescription>
           </div>
@@ -196,11 +196,11 @@ export default function CustoFixoPage() {
           </div>
 
           <div className="max-w-md space-y-1 rounded-md border border-border p-3">
-            <label className="text-sm font-medium">Aliquota efetiva de imposto (%)</label>
+            <label className="text-sm font-medium">Alíquota efetiva de imposto (%)</label>
             <p className="text-xs text-muted-foreground">
-              Aliquota REAL que voce paga (Simples Nacional/MEI) - nao e mais fixa em 4%: depende
-              da sua receita acumulada dos ultimos 12 meses (RBT12). Confirme com seu contador ou
-              no DAS mais recente. Deixe em branco pra continuar usando a que ja esta valendo.
+              Alíquota REAL que você paga (Simples Nacional/MEI) - não é mais fixa em 4%: depende
+              da sua receita acumulada dos últimos 12 meses (RBT12). Confirme com seu contador ou
+              no DAS mais recente. Deixe em branco pra continuar usando a que já está valendo.
             </p>
             <div className="flex items-center gap-2">
               <Input
@@ -216,15 +216,15 @@ export default function CustoFixoPage() {
               <span className="text-sm text-muted-foreground">%</span>
             </div>
             <p className="text-xs text-muted-foreground">
-              Em uso agora pra este mes: <span className="font-tabular font-medium">
+              Em uso agora pra este mês: <span className="font-tabular font-medium">
                 {data.aliquota_imposto_efetiva_pct.toFixed(2)}%
               </span>{" "}
               (
               {data.aliquota_imposto_origem === "salvo"
-                ? "cadastrada pra este mes"
+                ? "cadastrada pra este mês"
                 : data.aliquota_imposto_origem === "fallback"
                   ? `herdada de ${labelMes(data.aliquota_imposto_mes_fallback_usado ?? "")}`
-                  : "padrao fixo do sistema - nenhuma aliquota cadastrada ainda"}
+                  : "padrão fixo do sistema - nenhuma alíquota cadastrada ainda"}
               )
             </p>
           </div>
@@ -288,7 +288,7 @@ export default function CustoFixoPage() {
       ) : (
         <p className="text-sm text-muted-foreground">
           Preencha os campos e clique em &quot;Salvar e calcular&quot; pra ver o custo fixo total,
-          o ponto de equilibrio e o rateio por produto.
+          o ponto de equilíbrio e o rateio por produto.
         </p>
       )}
     </div>
@@ -308,7 +308,7 @@ function MonthSelector({ mes, onChange }: { mes: string; onChange: (m: string) =
       </Button>
       {mes !== hoje && (
         <Button variant="ghost" size="sm" onClick={() => onChange(hoje)}>
-          Voltar pro mes atual
+          Voltar pro mês atual
         </Button>
       )}
     </div>
@@ -330,11 +330,11 @@ function PontoEquilibrioCard({ titulo, ajuda, pe }: { titulo: string; ajuda: str
             <p className="font-tabular text-2xl font-semibold">
               {formatCurrencyBRL(pe.pe_reais)}{" "}
               <span className="text-sm font-normal text-muted-foreground">
-                ({pe.pe_pedidos} pedido(s)/mes, no ritmo atual)
+                ({pe.pe_pedidos} pedido(s)/mês, no ritmo atual)
               </span>
             </p>
             <p className="mt-1 text-xs text-muted-foreground">
-              Margem de contribuicao: {formatPercent(pe.margem_contribuicao_pct)} · Ticket medio:{" "}
+              Margem de contribuição: {formatPercent(pe.margem_contribuicao_pct)} · Ticket médio:{" "}
               {formatCurrencyBRL(pe.ticket_medio)}
             </p>
           </>
@@ -350,7 +350,7 @@ function ResultadoPanel({ resultado }: { resultado: NonNullable<CustoFixoRespons
       <Card>
         <CardContent className="flex flex-wrap gap-6 pt-4">
           <div>
-            <p className="text-xs text-muted-foreground">Custo fixo total (contabil)</p>
+            <p className="text-xs text-muted-foreground">Custo fixo total (contábil)</p>
             <p className="font-tabular text-lg font-semibold">
               {formatCurrencyBRL(resultado.totais.total_contabil)}
             </p>
@@ -362,7 +362,7 @@ function ResultadoPanel({ resultado }: { resultado: NonNullable<CustoFixoRespons
             </p>
           </div>
           <div>
-            <p className="text-xs text-muted-foreground">Depreciacao</p>
+            <p className="text-xs text-muted-foreground">Depreciação</p>
             <p className="font-tabular text-lg text-muted-foreground">
               {formatCurrencyBRL(resultado.totais.depreciacao)}
             </p>
@@ -374,10 +374,10 @@ function ResultadoPanel({ resultado }: { resultado: NonNullable<CustoFixoRespons
         <Alert>
           <Info className="mt-0.5 size-4 shrink-0" />
           <div>
-            <AlertTitle>Sem vendas registradas nesse mes ainda</AlertTitle>
+            <AlertTitle>Sem vendas registradas nesse mês ainda</AlertTitle>
             <AlertDescription>
-              Usando o historico completo ({resultado.total_pedidos_historico} pedido(s)) como
-              referencia pra margem de contribuicao e o rateio por produto.
+              Usando o histórico completo ({resultado.total_pedidos_historico} pedido(s)) como
+              referência pra margem de contribuição e o rateio por produto.
             </AlertDescription>
           </div>
         </Alert>
@@ -385,17 +385,17 @@ function ResultadoPanel({ resultado }: { resultado: NonNullable<CustoFixoRespons
 
       <div className="flex items-center gap-2">
         <Scale className="size-4 text-muted-foreground" />
-        <h2 className="text-sm font-semibold">Ponto de equilibrio</h2>
+        <h2 className="text-sm font-semibold">Ponto de equilíbrio</h2>
       </div>
       <div className="flex flex-col gap-4 sm:flex-row">
         <PontoEquilibrioCard
-          titulo="Contabil"
-          ajuda="Considera todos os custos fixos, inclusive depreciacao."
+          titulo="Contábil"
+          ajuda="Considera todos os custos fixos, inclusive depreciação."
           pe={resultado.ponto_equilibrio_contabil}
         />
         <PontoEquilibrioCard
           titulo="Financeiro"
-          ajuda="Exclui depreciacao (nao gera saida real de caixa)."
+          ajuda="Exclui depreciação (não gera saída real de caixa)."
           pe={resultado.ponto_equilibrio_financeiro}
         />
       </div>
@@ -404,14 +404,14 @@ function ResultadoPanel({ resultado }: { resultado: NonNullable<CustoFixoRespons
         <h2 className="mb-2 text-sm font-semibold">
           Custo fixo rateado por produto{" "}
           <span className="text-xs font-normal text-muted-foreground">
-            (proporcional a participacao de cada produto na receita — rateio contabil)
+            (proporcional à participação de cada produto na receita — rateio contábil)
           </span>
         </h2>
         <Card>
           <CardContent className="p-0">
             {resultado.rateio_por_produto.length === 0 ? (
               <p className="p-6 text-center text-sm text-muted-foreground">
-                Sem produtos vendidos no periodo de referencia pra ratear.
+                Sem produtos vendidos no período de referência pra ratear.
               </p>
             ) : (
               <Table>

@@ -43,7 +43,7 @@ export const moduleGroups: ModuleGroup[] = [
   {
     slug: "financeiro",
     name: "Financeiro",
-    description: "DRE, indicadores de venda e conciliacao de repasses do Mercado Livre.",
+    description: "DRE, indicadores de venda e conciliação de repasses do Mercado Livre.",
     icon: "Wallet",
   },
 ];
@@ -53,7 +53,7 @@ export const modulesRegistry: ModuleDefinition[] = [
     slug: "custo-fixo",
     name: "Custo Fixo",
     description:
-      "Calculadora de custo fixo mensal, ponto de equilibrio (contabil e financeiro) e rateio por produto.",
+      "Calculadora de custo fixo mensal, ponto de equilíbrio (contábil e financeiro) e rateio por produto.",
     icon: "Calculator",
     route: "/custo-fixo",
     status: "active",
@@ -63,7 +63,7 @@ export const modulesRegistry: ModuleDefinition[] = [
     slug: "dre",
     name: "DRE",
     description:
-      "Demonstrativo de resultado por pedido do Mercado Livre: receita, comissao, frete, custo do produto, imposto e margem liquida.",
+      "Demonstrativo de resultado por pedido do Mercado Livre: receita, comissão, frete, custo do produto, imposto e margem líquida.",
     icon: "Receipt",
     route: "/dre",
     status: "active",
@@ -73,7 +73,7 @@ export const modulesRegistry: ModuleDefinition[] = [
     slug: "dre-mensal",
     name: "DRE Mensal",
     description:
-      "DRE consolidado do mes em formato contabil (Receita Bruta, deducoes, Lucro Operacional e Lucro Liquido Final apos custo fixo).",
+      "DRE consolidado do mês em formato contábil (Receita Bruta, deduções, Lucro Operacional e Lucro Líquido Final após custo fixo).",
     icon: "Scale",
     route: "/dre-mensal",
     status: "active",
@@ -83,7 +83,7 @@ export const modulesRegistry: ModuleDefinition[] = [
     slug: "dashboard",
     name: "Dashboard",
     description:
-      "KPIs por periodo, composicao da receita, evolucao de margem, curva ABC de produtos e canais de envio.",
+      "KPIs por período, composição da receita, evolução de margem, curva ABC de produtos e canais de envio.",
     icon: "LayoutDashboard",
     route: "/dashboard",
     status: "active",
@@ -93,7 +93,7 @@ export const modulesRegistry: ModuleDefinition[] = [
     slug: "repasse-ml",
     name: "Repasse ML",
     description:
-      "Conciliacao de repasses do Mercado Pago: valores ja recebidos, pendencias e alertas de prazo de entrega.",
+      "Conciliação de repasses do Mercado Pago: valores já recebidos, pendências e alertas de prazo de entrega.",
     icon: "Landmark",
     route: "/repasse-ml",
     status: "active",
@@ -101,9 +101,9 @@ export const modulesRegistry: ModuleDefinition[] = [
   },
   {
     slug: "precificacao",
-    name: "Precificacao",
+    name: "Precificação",
     description:
-      "Calculadora de preco de venda: simula o resultado no anuncio Classico e no Premium lado a lado antes de publicar ou reajustar.",
+      "Calculadora de preço de venda: simula o resultado no anúncio Clássico e no Premium lado a lado antes de publicar ou reajustar.",
     icon: "Tag",
     route: "/precificacao",
     status: "active",

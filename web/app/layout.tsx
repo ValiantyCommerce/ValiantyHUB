@@ -7,7 +7,7 @@ import { AppShell } from "@/components/shell/app-shell";
 
 export const metadata: Metadata = {
   title: "Valianty HUB",
-  description: "Painel interno de gestao da Valianty",
+  description: "Painel interno de gestão da Valianty",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

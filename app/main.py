@@ -122,11 +122,11 @@ def api_alertas_testar():
     if not settings.ALERTAS_EMAIL_ATIVO:
         return {"enviado": False, "motivo": "alerta desligado (ALERTAS_EMAIL_ATIVO=0 no .env)"}
     if not (settings.ALERTAS_EMAIL_DESTINO and settings.ALERTAS_EMAIL_REMETENTE and settings.ALERTAS_EMAIL_APP_PASSWORD):
-        return {"enviado": False, "motivo": "e-mail de destino/remetente/senha de app nao configurados no .env"}
+        return {"enviado": False, "motivo": "e-mail de destino/remetente/senha de app não configurados no .env"}
 
     resumo = alerts_service.montar_resumo(agora)
     if resumo["quantidade"] == 0:
-        return {"enviado": False, "motivo": "nenhum pedido critico nas ultimas 24h - nada pra testar"}
+        return {"enviado": False, "motivo": "nenhum pedido crítico nas últimas 24h - nada pra testar"}
     try:
         alerts_service.enviar_email_resumo(resumo)
         return {"enviado": True, "quantidade": resumo["quantidade"]}
@@ -140,7 +140,7 @@ def home():
     if problems:
         items = "".join(f"<li>{p}</li>" for p in problems)
         return (
-            f"<h1>Configuracao incompleta</h1><ul>{items}</ul>"
+            f"<h1>Configuração incompleta</h1><ul>{items}</ul>"
             "<p>Copie .env.example para .env, preencha e reinicie o servidor.</p>"
         )
 
@@ -149,12 +149,12 @@ def home():
         status = (
             f"<p style='color:green'>Conectado ao Mercado Livre. User ID: {tokens['user_id']}</p>"
             "<p><a href='/dashboard'>Dashboard</a> | <a href='/orders'>Ver pedidos recentes</a> | "
-            "<a href='/repasses'>Conciliacao de repasses</a> | <a href='/erp'>Custos do ERP</a> | "
-            "<a href='/custo-fixo'>Custo Fixo e Ponto de Equilibrio</a></p>"
+            "<a href='/repasses'>Conciliação de repasses</a> | <a href='/erp'>Custos do ERP</a> | "
+            "<a href='/custo-fixo'>Custo Fixo e Ponto de Equilíbrio</a></p>"
         )
     else:
         status = (
-            "<p style='color:red'>Nao conectado.</p>"
+            "<p style='color:red'>Não conectado.</p>"
             "<p><a href='/login'>Conectar com Mercado Livre</a></p>"
         )
 

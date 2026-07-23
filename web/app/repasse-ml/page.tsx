@@ -60,9 +60,9 @@ export default function RepasseMlPage() {
         <Alert variant="warning">
           <AlertTriangle className="mt-0.5 size-4 shrink-0" />
           <div>
-            <AlertTitle>Nao consegui sincronizar agora</AlertTitle>
+            <AlertTitle>Não consegui sincronizar agora</AlertTitle>
             <AlertDescription>
-              {error?.message ?? data.aviso_sync} Mostrando o que ja esta salvo no banco.
+              {error?.message ?? data.aviso_sync} Mostrando o que já está salvo no banco.
             </AlertDescription>
           </div>
         </Alert>
@@ -70,7 +70,7 @@ export default function RepasseMlPage() {
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatCard
-          label="Ja recebido (liberado)"
+          label="Já recebido (liberado)"
           value={formatCurrencyBRL(totais.total_recebido)}
           sub={`${totais.qtd_recebidos} pedido(s)`}
           valueClassName="text-success"
@@ -85,15 +85,15 @@ export default function RepasseMlPage() {
           <StatCard
             label="Prazo de entrega estourado"
             value={totais.qtd_atrasados}
-            sub="dinheiro retido - ver secao abaixo"
+            sub="dinheiro retido - ver seção abaixo"
             valueClassName="text-danger"
           />
         )}
         {totais.qtd_erro > 0 && (
           <StatCard
-            label="Sem conciliacao confirmada"
+            label="Sem conciliação confirmada"
             value={totais.qtd_erro}
-            sub="ver secao de erros abaixo"
+            sub="ver seção de erros abaixo"
             valueClassName="text-danger"
           />
         )}
@@ -109,8 +109,8 @@ export default function RepasseMlPage() {
                   Prazo de entrega estourado com dinheiro retido
                 </p>
                 <p className="text-xs text-muted-foreground">
-                  A data prometida de entrega ja passou e o Mercado Pago ainda nao liberou o
-                  dinheiro dessas vendas. Vale checar atraso no envio, extravio ou mediacao aberta.
+                  A data prometida de entrega já passou e o Mercado Pago ainda não liberou o
+                  dinheiro dessas vendas. Vale checar atraso no envio, extravio ou mediação aberta.
                 </p>
               </div>
             </div>
@@ -151,7 +151,7 @@ export default function RepasseMlPage() {
       <section className="space-y-2">
         <h2 className="text-sm font-semibold">A receber</h2>
         <p className="text-xs text-muted-foreground">
-          Dinheiro ja calculado mas o Mercado Pago ainda nao liberou pra sua conta.
+          Dinheiro já calculado mas o Mercado Pago ainda não liberou pra sua conta.
         </p>
         <Card>
           <CardContent className="p-0">
@@ -166,8 +166,8 @@ export default function RepasseMlPage() {
                     <TableHead>Pedido</TableHead>
                     <TableHead>Data da venda</TableHead>
                     <TableHead className="text-right">Dias desde a venda</TableHead>
-                    <TableHead className="text-right">Valor liquido previsto</TableHead>
-                    <TableHead>Previsao de liberacao</TableHead>
+                    <TableHead className="text-right">Valor líquido previsto</TableHead>
+                    <TableHead>Previsão de liberação</TableHead>
                     <TableHead>Prazo de entrega</TableHead>
                     <TableHead className="text-right">Taxas MP extra</TableHead>
                   </TableRow>
@@ -184,12 +184,12 @@ export default function RepasseMlPage() {
       </section>
 
       <section className="space-y-2">
-        <h2 className="text-sm font-semibold">Ja recebido</h2>
+        <h2 className="text-sm font-semibold">Já recebido</h2>
         <Card>
           <CardContent className="p-0">
             {data.recebidos.length === 0 ? (
               <p className="p-6 text-center text-sm text-muted-foreground">
-                Nenhum pedido liberado ainda no historico salvo.
+                Nenhum pedido liberado ainda no histórico salvo.
               </p>
             ) : (
               <Table>
@@ -198,7 +198,7 @@ export default function RepasseMlPage() {
                     <TableHead>Pedido</TableHead>
                     <TableHead>Data da venda</TableHead>
                     <TableHead>Data em que caiu</TableHead>
-                    <TableHead className="text-right">Valor liquido recebido</TableHead>
+                    <TableHead className="text-right">Valor líquido recebido</TableHead>
                     <TableHead className="text-right">Taxas MP extra</TableHead>
                   </TableRow>
                 </TableHeader>
@@ -227,10 +227,10 @@ export default function RepasseMlPage() {
 
       {data.erros.length > 0 && (
         <section className="space-y-2">
-          <h2 className="text-sm font-semibold text-danger">Sem conciliacao confirmada</h2>
+          <h2 className="text-sm font-semibold text-danger">Sem conciliação confirmada</h2>
           <p className="text-xs text-muted-foreground">
-            Nao consegui buscar o pagamento desses pedidos na API do Mercado Pago. O lucro liquido
-            deles NAO esta sendo mostrado ate isso ser resolvido.
+            Não consegui buscar o pagamento desses pedidos na API do Mercado Pago. O lucro líquido
+            deles NÃO está sendo mostrado até isso ser resolvido.
           </p>
           <Card>
             <CardContent className="p-0">
@@ -269,14 +269,14 @@ function PendenteRow({ row }: { row: RepasseRow }) {
       <TableCell className="text-right font-tabular">
         <span className={alerta ? "font-semibold text-danger" : ""}>{row.dias_desde_venda}</span>
         {alerta && (
-          <AlertTriangle className="ml-1 inline size-3.5 text-danger" aria-label="pendente ha mais tempo que o comum" />
+          <AlertTriangle className="ml-1 inline size-3.5 text-danger" aria-label="pendente há mais tempo que o comum" />
         )}
       </TableCell>
       <TableCell className="text-right font-tabular">
         {formatCurrencyBRL(row.net_received_amount)}
       </TableCell>
       <TableCell className="font-tabular text-muted-foreground">
-        {formatDate(row.money_release_date)} (previsao)
+        {formatDate(row.money_release_date)} (previsão)
       </TableCell>
       <TableCell>
         {row.prazo_entrega_estourado ? (

@@ -36,9 +36,9 @@ MARGEM_CORES = {
     "critica": "#c0392b",
 }
 MARGEM_LABELS = {
-    "saudavel": "Saudavel",
-    "atencao": "Atencao",
-    "critica": "Critica",
+    "saudavel": "Saudável",
+    "atencao": "Atenção",
+    "critica": "Crítica",
 }
 
 # Seletor "o que compor a margem" (Etapa 8, movido do /dashboard pro /orders
@@ -48,8 +48,8 @@ MARGEM_LABELS = {
 # e novo). So passa a valer a selecao do usuario depois que ele envia o
 # formulario (?custom=1), mesmo que ele desmarque tudo.
 COMPONENTES_MARGEM = [
-    ("comissao_ml", "Comissao ML"),
-    ("frete_liquido", "Frete liquido (frete - compensacao Flex)"),
+    ("comissao_ml", "Comissão ML"),
+    ("frete_liquido", "Frete líquido (frete - compensação Flex)"),
     ("custo_produto", "Custo do Produto"),
     ("imposto", "Imposto"),
     ("taxas_mp_extra", "Taxas extra do Mercado Pago"),
@@ -76,16 +76,16 @@ def _fmt_sync_status():
     st = sync_service.get_status()
     segs = st.get("segundos_desde_ultima_sincronizacao")
     if segs is None:
-        texto = "ainda sem nenhuma sincronizacao concluida"
+        texto = "ainda sem nenhuma sincronização concluída"
     elif segs < 60:
         texto = "agora mesmo"
     elif segs < 3600:
-        texto = f"ha {segs // 60} min"
+        texto = f"há {segs // 60} min"
     else:
-        texto = f"ha {segs // 3600}h{(segs % 3600) // 60:02d}"
+        texto = f"há {segs // 3600}h{(segs % 3600) // 60:02d}"
     aviso_erro = ""
     if st.get("ultimo_erro"):
-        aviso_erro = f" <span style='color:#a60'>(aviso na ultima sincronizacao: {st['ultimo_erro']})</span>"
+        aviso_erro = f" <span style='color:#a60'>(aviso na última sincronização: {st['ultimo_erro']})</span>"
     sincronizando = " <b style='color:#2563eb'>- sincronizando agora em segundo plano...</b>" if st.get("sincronizando") else ""
     return f"Dados atualizados {texto}{sincronizando}{aviso_erro}"
 
@@ -124,7 +124,7 @@ def _row_to_dre(row: dict) -> dict:
         "receita_bruta": row.get("receita_bruta"),
         "comissao_ml": row.get("comissao_ml"),
         "frete": frete,
-        "frete_erro": None if (frete is not None or venda_nula) else "ainda nao calculado - aguardando proxima sincronizacao",
+        "frete_erro": None if (frete is not None or venda_nula) else "ainda não calculado - aguardando próxima sincronização",
         "is_flex": bool(row.get("is_flex")),
         "logistic_type": row.get("logistic_type"),
         "compensacao_flex": row.get("compensacao_flex"),
@@ -195,7 +195,7 @@ def _form_margem(selecionados, limit):
         )
     return (
         "<div style='border:1px solid #ddd;border-radius:8px;padding:12px;margin:12px 0;max-width:760px'>"
-        "<div style='font-weight:bold;margin-bottom:6px'>O que compoe a margem exibida na tabela?</div>"
+        "<div style='font-weight:bold;margin-bottom:6px'>O que compõe a margem exibida na tabela?</div>"
         "<form method='get' action='/orders'>"
         f"<input type='hidden' name='limit' value='{limit}' />"
         "<input type='hidden' name='custom' value='1' />"
@@ -229,7 +229,7 @@ def debug_order(order_id: str):
     except RuntimeError as exc:
         return JSONResponse({"error": True, "message": str(exc)}, status_code=401)
     except httpx.HTTPError as exc:
-        return JSONResponse({"error": True, "message": f"Falha de rede/conexao: {exc}"}, status_code=502)
+        return JSONResponse({"error": True, "message": f"Falha de rede/conexão: {exc}"}, status_code=502)
 
 
 @router.get("/debug/payment/{order_id}")
@@ -440,7 +440,7 @@ def api_orders_export(
     app/export_service.py."""
     formato = (formato or "xlsx").lower()
     if formato not in _EXPORT_CONTENT_TYPES:
-        return JSONResponse({"error": True, "message": "Formato invalido. Use xlsx, csv ou pdf."}, status_code=400)
+        return JSONResponse({"error": True, "message": "Formato inválido. Use xlsx, csv ou pdf."}, status_code=400)
 
     payload = api_orders(limit=limit, comp=comp, custom=custom)
     if isinstance(payload, JSONResponse):
@@ -484,7 +484,7 @@ def orders_page(
     tokens = storage.get_tokens()
     if not tokens:
         return HTMLResponse(
-            "<h1>Nao autenticado</h1><p><a href='/login'>Fazer login</a></p>",
+            "<h1>Não autenticado</h1><p><a href='/login'>Fazer login</a></p>",
             status_code=401,
         )
     seller_id = tokens.get("user_id")
@@ -550,14 +550,14 @@ def orders_page(
 
             itens_html = "<br/>".join(
                 f"{i['quantity']}x {i['title']} (SKU {i['sku']}) - {_fmt(i['unit_price'])}"
-                + (f" | custo: {_fmt(i['custo_unit'])}" if i["custo_unit"] is not None else " | <b>custo nao encontrado</b>")
+                + (f" | custo: {_fmt(i['custo_unit'])}" if i["custo_unit"] is not None else " | <b>custo não encontrado</b>")
                 for i in d["items"]
             )
 
             if d["venda_nula"]:
                 # Cancelado/invalido = venda nula, nao entra na conta.
                 # Mostra so a referencia, sem calcular nada financeiro.
-                status_html = f"<b style='color:#999'>{label_order_status(d['status'])} (nao contabilizado)</b>"
+                status_html = f"<b style='color:#999'>{label_order_status(d['status'])} (não contabilizado)</b>"
                 row_style = "color:#999;background:#f5f5f5;text-decoration:line-through"
                 rows.append(
                     f"<tr style='{row_style}'>"
@@ -587,7 +587,7 @@ def orders_page(
                 if d["outros_charges_nao_classificados"]:
                     taxas_mp_html += (
                         f" <span style='color:#a60'>(+{len(d['outros_charges_nao_classificados'])} "
-                        "cobranca(s) nao identificada(s) - ver /debug/payment)</span>"
+                        "cobrança(s) não identificada(s) - ver /debug/payment)</span>"
                     )
 
             imposto_html = _fmt(d["imposto"])
@@ -638,12 +638,12 @@ def orders_page(
         table = (
             "<table border='1' cellpadding='6' style='border-collapse:collapse'>"
             "<tr><th>Pedido</th><th>Data</th><th>Status</th><th>Itens</th>"
-            "<th>Receita Bruta</th><th>Comissao ML</th><th>Frete (seu custo)</th>"
-            "<th>Compensacao Flex</th><th>Taxas MP extra</th><th>Custo Produto</th>"
+            "<th>Receita Bruta</th><th>Comissão ML</th><th>Frete (seu custo)</th>"
+            "<th>Compensação Flex</th><th>Taxas MP extra</th><th>Custo Produto</th>"
             f"<th>Imposto ({settings.TAX_RATE * 100:.0f}%)</th>"
             "<th>Reembolso</th>"
             "<th>Custo Fixo (rateado)</th>"
-            "<th>Lucro Liquido</th><th>Margem Liquida</th></tr>"
+            "<th>Lucro Líquido</th><th>Margem Líquida</th></tr>"
             + "".join(rows)
             + "</table>"
         )
@@ -655,8 +655,8 @@ def orders_page(
         label_margem_geral = MARGEM_LABELS.get(status_geral, "-")
         resumo_incompletos = (
             f"<p style='color:#a60'>{incompletos} pedido(s) pagos ficaram fora do resumo - "
-            "falta custo de algum SKU, deu erro no frete, ou a conciliacao com o pagamento "
-            "ainda nao foi confirmada (veja a coluna 'Taxas MP extra' de cada linha).</p>"
+            "falta custo de algum SKU, deu erro no frete, ou a conciliação com o pagamento "
+            "ainda não foi confirmada (veja a coluna 'Taxas MP extra' de cada linha).</p>"
             if incompletos
             else ""
         )
@@ -667,8 +667,8 @@ def orders_page(
             "<div style='border:1px solid #ccc;padding:12px;margin:12px 0;max-width:480px'>"
             f"<p>Pedidos pagos considerados: <b>{contados}</b></p>"
             f"<p>Receita bruta total: <b>{_fmt(round(total_receita, 2))}</b></p>"
-            f"<p>Lucro liquido total: <b style='color:{cor_geral}'>{_fmt(round(total_lucro, 2))}</b></p>"
-            f"<p>Margem liquida geral: <b style='color:{cor_margem_geral}'>"
+            f"<p>Lucro líquido total: <b style='color:{cor_geral}'>{_fmt(round(total_lucro, 2))}</b></p>"
+            f"<p>Margem líquida geral: <b style='color:{cor_margem_geral}'>"
             f"{'-' if margem_geral is None else f'{margem_geral:.1f}% ({label_margem_geral})'}</b></p>"
             f"<p style='font-size:0.8em;color:#666'>Descontado do lucro: {componentes_selecionados_txt}.</p>"
             "</div>"
@@ -676,7 +676,7 @@ def orders_page(
         )
         aviso_custo_fixo = (
             "<p style='color:#a60'>Nenhum custo fixo cadastrado ainda pros meses desses pedidos - "
-            "a coluna 'Custo Fixo (rateado)' vai ficar em branco ate voce cadastrar em "
+            "a coluna 'Custo Fixo (rateado)' vai ficar em branco até você cadastrar em "
             "<a href='/custo-fixo'>/custo-fixo</a>.</p>"
             if custo_fixo_indisponivel_no_periodo
             else ""
@@ -684,9 +684,9 @@ def orders_page(
         form_margem = _form_margem(selecionados, limit)
         legenda = (
             "<p style='font-size:0.85em;color:#555'>"
-            f"<span style='color:{MARGEM_CORES['saudavel']}'>&#9632; Saudavel (a partir de 12,01%)</span> &nbsp; "
-            f"<span style='color:{MARGEM_CORES['atencao']}'>&#9632; Atencao (8% a 12%)</span> &nbsp; "
-            f"<span style='color:{MARGEM_CORES['critica']}'>&#9632; Critica (abaixo de 8%, 0% ou negativa)</span>"
+            f"<span style='color:{MARGEM_CORES['saudavel']}'>&#9632; Saudável (a partir de 12,01%)</span> &nbsp; "
+            f"<span style='color:{MARGEM_CORES['atencao']}'>&#9632; Atenção (8% a 12%)</span> &nbsp; "
+            f"<span style='color:{MARGEM_CORES['critica']}'>&#9632; Crítica (abaixo de 8%, 0% ou negativa)</span>"
             "</p>"
         )
 
@@ -694,7 +694,7 @@ def orders_page(
             "<head><meta http-equiv='refresh' content='60'></head>"
             f"<h1>Pedidos recentes (seller_id: {seller_id})</h1>"
             f"<p style='color:#666'>{_fmt_sync_status()} - lido direto do banco local "
-            "(instantaneo); essa pagina recarrega sozinha a cada 60s so relendo o banco, "
+            "(instantâneo); essa página recarrega sozinha a cada 60s só relendo o banco, "
             "sem gastar chamada de API.</p>"
             f"<p>Total de pedidos salvos no banco: {len(linhas)}</p>"
             f"{aviso_erp}"
@@ -705,7 +705,7 @@ def orders_page(
             f"{table}"
             "<p style='margin-top:12px'><a href='/api/orders'>Ver como JSON</a> | "
             "<a href='/erp'>Atualizar custos do ERP</a> | "
-            "<a href='/custo-fixo'>Custo Fixo e Ponto de Equilibrio</a> | "
+            "<a href='/custo-fixo'>Custo Fixo e Ponto de Equilíbrio</a> | "
             f"<a href='/sync?next=/orders%3Flimit%3D{limit}'>Sincronizar agora com o Mercado Livre</a> | "
             f"<a href='/api/orders/export?limit={limit}&formato=xlsx'>Exportar Excel</a> | "
             f"<a href='/api/orders/export?limit={limit}&formato=csv'>CSV</a> | "
@@ -713,7 +713,7 @@ def orders_page(
         )
     except Exception:
         return HTMLResponse(
-            "<h1>Erro interno ao montar a pagina</h1>"
+            "<h1>Erro interno ao montar a página</h1>"
             "<p>Copie o texto abaixo e manda de volta pra eu corrigir:</p>"
             f"<pre>{traceback.format_exc()}</pre>",
             status_code=500,

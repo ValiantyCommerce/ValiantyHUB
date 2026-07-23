@@ -64,14 +64,14 @@ export function useSyncStatus(pollMs = 15_000) {
 }
 
 export function formatSyncLabel(status: SyncStatus | null): string {
-  if (!status) return "Carregando status de sincronizacao...";
+  if (!status) return "Carregando status de sincronização...";
   if (status.segundos_desde_ultima_sincronizacao === null || status.segundos_desde_ultima_sincronizacao === undefined) {
-    return "Ainda sem nenhuma sincronizacao concluida";
+    return "Ainda sem nenhuma sincronização concluída";
   }
   const segs = status.segundos_desde_ultima_sincronizacao;
   if (segs < 60) return "Dados sincronizados agora mesmo";
-  if (segs < 3600) return `Dados sincronizados ha ${Math.floor(segs / 60)} min`;
+  if (segs < 3600) return `Dados sincronizados há ${Math.floor(segs / 60)} min`;
   const horas = Math.floor(segs / 3600);
   const min = String(Math.floor((segs % 3600) / 60)).padStart(2, "0");
-  return `Dados sincronizados ha ${horas}h${min}`;
+  return `Dados sincronizados há ${horas}h${min}`;
 }

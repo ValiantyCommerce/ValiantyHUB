@@ -35,15 +35,15 @@ def _dre_mensal_linhas(payload: dict) -> list[tuple[str, float | None, bool]]:
     d = payload["dre"]
     return [
         ("Receita Bruta", d["receita_bruta"], False),
-        ("(-) Comissao ML", -d["comissao_ml"], False),
-        ("(-) Frete liquido", -d["frete_liquido"], False),
+        ("(-) Comissão ML", -d["comissao_ml"], False),
+        ("(-) Frete líquido", -d["frete_liquido"], False),
         ("(-) Taxas MP extra", -d["taxas_mp_extra"], False),
         ("(-) Reembolsos", -d["reembolsos"], False),
         ("(-) Custo do Produto", -d["custo_produto"], False),
         ("(-) Imposto", -d["imposto"], False),
         ("= Lucro Operacional", d["lucro_operacional"], True),
         ("(-) Custo Fixo", -d["custo_fixo_total"], False),
-        ("= Lucro Liquido Final", d["lucro_liquido_final"], True),
+        ("= Lucro Líquido Final", d["lucro_liquido_final"], True),
     ]
 
 
@@ -82,7 +82,7 @@ def build_dre_mensal_xlsx(payload: dict) -> bytes:
     ws.cell(row=linha, column=1, value="Margem Operacional").font = Font(bold=True)
     ws.cell(row=linha, column=2, value=_fmt_pct(payload["dre"]["margem_operacional_pct"]))
     linha += 1
-    ws.cell(row=linha, column=1, value="Margem Liquida Final").font = Font(bold=True)
+    ws.cell(row=linha, column=1, value="Margem Líquida Final").font = Font(bold=True)
     ws.cell(row=linha, column=2, value=_fmt_pct(payload["dre"]["margem_final_pct"]))
     linha += 2
 
@@ -91,12 +91,12 @@ def build_dre_mensal_xlsx(payload: dict) -> bytes:
         ws.cell(row=linha, column=1, value="Meta de Receita Bruta").font = Font(italic=True)
         ws.cell(row=linha, column=2, value=_fmt_moeda(meta.get("receita_bruta")))
         linha += 1
-        ws.cell(row=linha, column=1, value="Meta de Margem Liquida Final").font = Font(italic=True)
+        ws.cell(row=linha, column=1, value="Meta de Margem Líquida Final").font = Font(italic=True)
         ws.cell(row=linha, column=2, value=_fmt_pct(meta.get("margem_liquida_pct")))
         linha += 2
 
-    for nome_bloco, bloco in (("Vs. mes anterior (MoM)", payload.get("comparacao_mom")),
-                                ("Vs. mesmo mes ano passado (YoY)", payload.get("comparacao_yoy"))):
+    for nome_bloco, bloco in (("Vs. mês anterior (MoM)", payload.get("comparacao_mom")),
+                                ("Vs. mesmo mês ano passado (YoY)", payload.get("comparacao_yoy"))):
         if bloco and bloco.get("tem_dados"):
             ws.cell(row=linha, column=1, value=nome_bloco).font = Font(italic=True)
             ws.cell(row=linha, column=2, value=_fmt_pct(bloco.get("variacao_lucro_pct"), 2))
@@ -119,12 +119,12 @@ def build_dre_mensal_csv(payload: dict) -> bytes:
         w.writerow([rotulo, f"{valor:.2f}" if valor is not None else ""])
     w.writerow([])
     w.writerow(["Margem Operacional", _fmt_pct(payload["dre"]["margem_operacional_pct"])])
-    w.writerow(["Margem Liquida Final", _fmt_pct(payload["dre"]["margem_final_pct"])])
+    w.writerow(["Margem Líquida Final", _fmt_pct(payload["dre"]["margem_final_pct"])])
     meta = payload.get("meta") or {}
     if meta.get("margem_liquida_pct") is not None or meta.get("receita_bruta") is not None:
         w.writerow([])
         w.writerow(["Meta de Receita Bruta", _fmt_moeda(meta.get("receita_bruta"))])
-        w.writerow(["Meta de Margem Liquida Final", _fmt_pct(meta.get("margem_liquida_pct"))])
+        w.writerow(["Meta de Margem Líquida Final", _fmt_pct(meta.get("margem_liquida_pct"))])
     return buf.getvalue().encode("utf-8-sig")  # BOM p/ abrir certo acentuado no Excel
 
 
@@ -143,7 +143,7 @@ def build_dre_mensal_pdf(payload: dict) -> bytes:
             estilos_linha.append(("LINEABOVE", (0, i), (-1, i), 0.75, colors.black))
 
     dados.append(["Margem Operacional", _fmt_pct(payload["dre"]["margem_operacional_pct"])])
-    dados.append(["Margem Liquida Final", _fmt_pct(payload["dre"]["margem_final_pct"])])
+    dados.append(["Margem Líquida Final", _fmt_pct(payload["dre"]["margem_final_pct"])])
 
     tabela = Table(dados, colWidths=[10 * cm, 6 * cm])
     tabela.setStyle(TableStyle([
@@ -159,10 +159,10 @@ def build_dre_mensal_pdf(payload: dict) -> bytes:
     meta = payload.get("meta") or {}
     if meta.get("margem_liquida_pct") is not None or meta.get("receita_bruta") is not None:
         elementos.append(Spacer(1, 16))
-        elementos.append(Paragraph("Meta do mes", styles["Heading3"]))
+        elementos.append(Paragraph("Meta do mês", styles["Heading3"]))
         dados_meta = [
             ["Meta de Receita Bruta", _fmt_moeda(meta.get("receita_bruta"))],
-            ["Meta de Margem Liquida Final", _fmt_pct(meta.get("margem_liquida_pct"))],
+            ["Meta de Margem Líquida Final", _fmt_pct(meta.get("margem_liquida_pct"))],
         ]
         tabela_meta = Table(dados_meta, colWidths=[10 * cm, 6 * cm])
         tabela_meta.setStyle(TableStyle([
@@ -184,22 +184,22 @@ _COLUNAS_PEDIDOS = [
     ("date_created", "Data"),
     ("status_label", "Status"),
     ("receita_bruta", "Receita Bruta"),
-    ("comissao_ml", "Comissao ML"),
+    ("comissao_ml", "Comissão ML"),
     ("frete", "Frete"),
-    ("compensacao_flex", "Compensacao Flex"),
+    ("compensacao_flex", "Compensação Flex"),
     ("taxas_mp_extra", "Taxas MP extra"),
     ("custo_produto", "Custo Produto"),
     ("imposto", "Imposto"),
     ("valor_reembolsado", "Reembolso"),
     ("custo_fixo_rateado", "Custo Fixo rateado"),
-    ("lucro_selecionado", "Lucro Liquido"),
-    ("margem_selecionada", "Margem Liquida (%)"),
+    ("lucro_selecionado", "Lucro Líquido"),
+    ("margem_selecionada", "Margem Líquida (%)"),
 ]
 
 
 def _linha_pedido(o: dict) -> list:
     if o.get("venda_nula"):
-        return [o.get("order_id"), o.get("date_created"), f"{o.get('status_label')} (nao contabilizado)"] + ["-"] * 11
+        return [o.get("order_id"), o.get("date_created"), f"{o.get('status_label')} (não contabilizado)"] + ["-"] * 11
     valores = [o.get(campo) for campo, _rotulo in _COLUNAS_PEDIDOS[3:]]
     return [o.get("order_id"), o.get("date_created"), o.get("status_label")] + valores
 
@@ -233,15 +233,15 @@ def build_orders_xlsx(payload: dict) -> bytes:
 
     resumo = payload.get("resumo", {})
     linha += 1
-    ws.cell(row=linha, column=1, value="Resumo do periodo").font = Font(bold=True)
+    ws.cell(row=linha, column=1, value="Resumo do período").font = Font(bold=True)
     linha += 1
     ws.cell(row=linha, column=1, value="Receita bruta total")
     ws.cell(row=linha, column=2, value=resumo.get("receita_bruta_total"))
     linha += 1
-    ws.cell(row=linha, column=1, value="Lucro liquido total")
+    ws.cell(row=linha, column=1, value="Lucro líquido total")
     ws.cell(row=linha, column=2, value=resumo.get("lucro_liquido_total"))
     linha += 1
-    ws.cell(row=linha, column=1, value="Margem liquida geral")
+    ws.cell(row=linha, column=1, value="Margem líquida geral")
     ws.cell(row=linha, column=2, value=_fmt_pct(resumo.get("margem_liquida_geral"), 2))
 
     buf = io.BytesIO()
@@ -258,8 +258,8 @@ def build_orders_csv(payload: dict) -> bytes:
     w.writerow([])
     resumo = payload.get("resumo", {})
     w.writerow(["Receita bruta total", resumo.get("receita_bruta_total")])
-    w.writerow(["Lucro liquido total", resumo.get("lucro_liquido_total")])
-    w.writerow(["Margem liquida geral", _fmt_pct(resumo.get("margem_liquida_geral"), 2)])
+    w.writerow(["Lucro líquido total", resumo.get("lucro_liquido_total")])
+    w.writerow(["Margem líquida geral", _fmt_pct(resumo.get("margem_liquida_geral"), 2)])
     return buf.getvalue().encode("utf-8-sig")
 
 
@@ -299,8 +299,8 @@ def build_orders_pdf(payload: dict) -> bytes:
     elementos.append(Spacer(1, 14))
     elementos.append(Paragraph(
         f"Receita bruta total: {_fmt_moeda(resumo.get('receita_bruta_total'))} | "
-        f"Lucro liquido total: {_fmt_moeda(resumo.get('lucro_liquido_total'))} | "
-        f"Margem liquida geral: {_fmt_pct(resumo.get('margem_liquida_geral'), 2)}",
+        f"Lucro líquido total: {_fmt_moeda(resumo.get('lucro_liquido_total'))} | "
+        f"Margem líquida geral: {_fmt_pct(resumo.get('margem_liquida_geral'), 2)}",
         styles["Normal"],
     ))
 

@@ -48,13 +48,13 @@ export function ComposicaoChart({ data }: { data: ComposicaoFinanceira }) {
   const row = [
     {
       name: `Receita Bruta (${formatCurrencyBRL(data.receita_bruta)})`,
-      "Comissao ML": data.comissao_ml,
-      "Frete liquido": data.frete_liquido,
+      "Comissão ML": data.comissao_ml,
+      "Frete líquido": data.frete_liquido,
       "Custo Produto": data.custo_produto,
       "Taxas MP extra": data.taxas_mp_extra,
       Reembolsos: data.reembolsos,
       Imposto: data.imposto,
-      "Lucro Liquido": data.lucro_liquido,
+      "Lucro Líquido": data.lucro_liquido,
     },
   ];
   return (
@@ -68,24 +68,24 @@ export function ComposicaoChart({ data }: { data: ComposicaoFinanceira }) {
             contentStyle={TOOLTIP_STYLE}
             formatter={(v) => formatCurrencyBRL(Number(v))}
           />
-          <Bar dataKey="Comissao ML" stackId="s" fill={CHART_COLORS.comissao} />
-          <Bar dataKey="Frete liquido" stackId="s" fill={CHART_COLORS.frete} />
+          <Bar dataKey="Comissão ML" stackId="s" fill={CHART_COLORS.comissao} />
+          <Bar dataKey="Frete líquido" stackId="s" fill={CHART_COLORS.frete} />
           <Bar dataKey="Custo Produto" stackId="s" fill={CHART_COLORS.custoProduto} />
           <Bar dataKey="Taxas MP extra" stackId="s" fill={CHART_COLORS.taxasMpExtra} />
           <Bar dataKey="Reembolsos" stackId="s" fill={CHART_COLORS.reembolsos} />
           <Bar dataKey="Imposto" stackId="s" fill={CHART_COLORS.imposto} />
-          <Bar dataKey="Lucro Liquido" stackId="s" fill={CHART_COLORS.lucro} radius={[0, 4, 4, 0]} />
+          <Bar dataKey="Lucro Líquido" stackId="s" fill={CHART_COLORS.lucro} radius={[0, 4, 4, 0]} />
         </BarChart>
       </ResponsiveContainer>
       <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs">
         {[
-          ["Comissao ML", data.comissao_ml, CHART_COLORS.comissao],
-          ["Frete liquido", data.frete_liquido, CHART_COLORS.frete],
+          ["Comissão ML", data.comissao_ml, CHART_COLORS.comissao],
+          ["Frete líquido", data.frete_liquido, CHART_COLORS.frete],
           ["Custo Produto", data.custo_produto, CHART_COLORS.custoProduto],
           ["Taxas MP extra", data.taxas_mp_extra, CHART_COLORS.taxasMpExtra],
           ["Reembolsos", data.reembolsos, CHART_COLORS.reembolsos],
           ["Imposto", data.imposto, CHART_COLORS.imposto],
-          ["Lucro Liquido", data.lucro_liquido, CHART_COLORS.lucro],
+          ["Lucro Líquido", data.lucro_liquido, CHART_COLORS.lucro],
         ].map(([label, val, color]) => (
           <span key={label as string} className="flex items-center gap-1.5">
             <span className="size-2 rounded-full" style={{ background: color as string }} />
@@ -99,7 +99,7 @@ export function ComposicaoChart({ data }: { data: ComposicaoFinanceira }) {
 
 export function MargemEvolucaoChart({ data }: { data: SeriePeriodo[] }) {
   return (
-    <ChartCard title="Evolucao da margem liquida (%)">
+    <ChartCard title="Evolução da margem líquida (%)">
       <ResponsiveContainer width="100%" height={220}>
         <ComposedChart data={data} margin={{ left: 4, right: 4 }}>
           <CartesianGrid strokeDasharray="3 3" stroke={GRID_STROKE} />
@@ -116,7 +116,7 @@ export function MargemEvolucaoChart({ data }: { data: SeriePeriodo[] }) {
           <Bar
             yAxisId="left"
             dataKey="lucro"
-            name="Lucro Liquido (R$)"
+            name="Lucro Líquido (R$)"
             fill={`${CHART_COLORS.lucro}66`}
             radius={[3, 3, 0, 0]}
           />
@@ -124,7 +124,7 @@ export function MargemEvolucaoChart({ data }: { data: SeriePeriodo[] }) {
             yAxisId="right"
             type="monotone"
             dataKey="margem"
-            name="Margem Liquida (%)"
+            name="Margem Líquida (%)"
             stroke={CHART_COLORS.margemLine}
             strokeWidth={2}
             dot={false}
@@ -189,14 +189,14 @@ export function CanalChart({ data }: { data: CanalBreakdown[] }) {
 export function DispersaoChart({ ranking }: { ranking: RankingSku[] }) {
   const pontos = ranking.filter((r) => r.preco_medio !== null && r.margem !== null);
   return (
-    <ChartCard title="Preco de venda vs Margem de lucro (por SKU)">
+    <ChartCard title="Preço de venda vs Margem de lucro (por SKU)">
       <ResponsiveContainer width="100%" height={240}>
         <ScatterChart margin={{ left: 4, right: 4 }}>
           <CartesianGrid strokeDasharray="3 3" stroke={GRID_STROKE} />
           <XAxis
             type="number"
             dataKey="preco_medio"
-            name="Preco medio"
+            name="Preço médio"
             tick={AXIS_STYLE}
             tickFormatter={(v) => formatCurrencyBRL(v)}
           />
@@ -211,7 +211,7 @@ export function DispersaoChart({ ranking }: { ranking: RankingSku[] }) {
           <Tooltip
             contentStyle={TOOLTIP_STYLE}
             formatter={(value, name) =>
-              name === "Preco medio" ? formatCurrencyBRL(Number(value)) : formatPercent(Number(value))
+              name === "Preço médio" ? formatCurrencyBRL(Number(value)) : formatPercent(Number(value))
             }
             labelFormatter={() => ""}
           />

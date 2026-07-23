@@ -67,7 +67,7 @@ export default function LobbyPage() {
             {now ? saudacao(now.getHours()) : "Bem-vindo"}, Valianty.
           </h1>
           <p className="mt-2 max-w-xl text-sm text-muted-foreground">
-            Dado real, decisao rapida. Tudo que voce precisa acompanhar hoje, num lugar so.
+            Dado real, decisão rápida. Tudo que você precisa acompanhar hoje, num lugar só.
           </p>
         </div>
         {now && (
@@ -75,7 +75,7 @@ export default function LobbyPage() {
             <span className="text-2xl font-semibold text-foreground">
               {now.toLocaleTimeString("pt-BR")}
             </span>
-            <span className="text-[11px]">horario local</span>
+            <span className="text-[11px]">horário local</span>
           </div>
         )}
       </motion.div>
@@ -84,9 +84,9 @@ export default function LobbyPage() {
 
       <div>
         <div className="mb-3">
-          <h2 className="text-sm font-semibold text-foreground">Modulos</h2>
+          <h2 className="text-sm font-semibold text-foreground">Módulos</h2>
           <p className="text-xs text-muted-foreground">
-            Novos modulos aparecem aqui automaticamente assim que forem registrados.
+            Novos módulos aparecem aqui automaticamente assim que forem registrados.
           </p>
         </div>
 

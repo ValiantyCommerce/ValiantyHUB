@@ -57,9 +57,9 @@ def validate_settings() -> list:
     """Retorna uma lista de problemas de configuracao, se houver."""
     problems = []
     if not settings.ML_CLIENT_ID:
-        problems.append("ML_CLIENT_ID nao definido no .env")
+        problems.append("ML_CLIENT_ID não definido no .env")
     if not settings.ML_CLIENT_SECRET:
-        problems.append("ML_CLIENT_SECRET nao definido no .env")
+        problems.append("ML_CLIENT_SECRET não definido no .env")
     if not settings.ML_REDIRECT_URI:
-        problems.append("ML_REDIRECT_URI nao definido no .env")
+        problems.append("ML_REDIRECT_URI não definido no .env")
     return problems

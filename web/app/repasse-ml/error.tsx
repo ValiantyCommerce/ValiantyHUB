@@ -9,7 +9,7 @@ export default function Error({ error, reset }: { error: Error & { digest?: stri
     <Alert variant="danger">
       <AlertOctagon className="mt-0.5 size-4 shrink-0" />
       <div className="flex-1">
-        <AlertTitle>Algo quebrou ao renderizar este modulo</AlertTitle>
+        <AlertTitle>Algo quebrou ao renderizar este módulo</AlertTitle>
         <AlertDescription className="mt-1">{error.message || "Erro inesperado."}</AlertDescription>
         <Button variant="outline" size="sm" className="mt-3" onClick={reset}>
           Tentar de novo

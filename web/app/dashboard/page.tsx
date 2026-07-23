@@ -88,7 +88,7 @@ export default function DashboardPage() {
         fetchedAt={fetchedAt}
         refreshing={refreshing || triggering}
         onRefresh={handleManualRefresh}
-        autoRefreshLabel={`recarrega sozinho a cada 60s (banco local) · ${data.total_pedidos_historico} pedido(s) pagos no historico`}
+        autoRefreshLabel={`recarrega sozinho a cada 60s (banco local) · ${data.total_pedidos_historico} pedido(s) pagos no histórico`}
       />
 
       <SyncStatusBanner status={syncStatus} />
@@ -114,22 +114,22 @@ export default function DashboardPage() {
           sub={<MargemBadge status={classifyMargem(data.kpi_hoje.margem)} value={data.kpi_hoje.margem} />}
         />
         <StatCard
-          label="Ultimos 7 dias"
+          label="Últimos 7 dias"
           value={formatCurrencyBRL(data.kpi_semana.lucro)}
           sub={`${data.kpi_semana.pedidos} pedido(s)`}
         />
         <StatCard
-          label="Ultimos 30 dias"
+          label="Últimos 30 dias"
           value={formatCurrencyBRL(data.kpi_mes.lucro)}
           sub={`${data.kpi_mes.pedidos} pedido(s)`}
         />
         <StatCard
-          label="Ultimos 6 meses"
+          label="Últimos 6 meses"
           value={formatCurrencyBRL(data.kpi_6m.lucro)}
           sub={`${data.kpi_6m.pedidos} pedido(s)`}
         />
         <StatCard
-          label="Ultimo 1 ano"
+          label="Último ano"
           value={formatCurrencyBRL(data.kpi_1y.lucro)}
           sub={`${data.kpi_1y.pedidos} pedido(s)`}
         />
@@ -139,9 +139,9 @@ export default function DashboardPage() {
         <Alert variant="danger">
           <AlertTriangle className="mt-0.5 size-4 shrink-0" />
           <div>
-            <AlertTitle>{data.contagem_status.critica} pedido(s) com margem critica</AlertTitle>
+            <AlertTitle>{data.contagem_status.critica} pedido(s) com margem crítica</AlertTitle>
             <AlertDescription>
-              No historico total - vale revisar preco, frete ou custo desses produtos.
+              No histórico total - vale revisar preço, frete ou custo desses produtos.
             </AlertDescription>
           </div>
         </Alert>
@@ -173,7 +173,7 @@ export default function DashboardPage() {
         </>
       ) : (
         <p className="text-sm text-muted-foreground">
-          Sem pedidos pagos nesse periodo pra montar os graficos.
+          Sem pedidos pagos nesse período pra montar os gráficos.
         </p>
       )}
 
@@ -186,7 +186,7 @@ export default function DashboardPage() {
                 <TableHead>Produto</TableHead>
                 <TableHead className="text-right">Pedidos</TableHead>
                 <TableHead className="text-right">Qtd</TableHead>
-                <TableHead className="text-right">Preco medio</TableHead>
+                <TableHead className="text-right">Preço médio</TableHead>
                 <TableHead className="text-right">Receita</TableHead>
                 <TableHead className="text-right">Lucro</TableHead>
                 <TableHead>Margem</TableHead>
@@ -244,11 +244,11 @@ function ResumoMesCard({ resumo }: { resumo: DreMensalResponse }) {
       </CardHeader>
       <CardContent>
         {!resumo.tem_vendas_no_mes ? (
-          <p className="text-sm text-muted-foreground">Sem vendas pagas registradas neste mes ainda.</p>
+          <p className="text-sm text-muted-foreground">Sem vendas pagas registradas neste mês ainda.</p>
         ) : (
           <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
             <div>
-              <p className="text-xs text-muted-foreground">Lucro Liquido Final</p>
+              <p className="text-xs text-muted-foreground">Lucro Líquido Final</p>
               <p
                 className={`font-tabular text-lg font-semibold ${
                   resumo.dre.lucro_liquido_final >= 0 ? "text-success" : "text-danger"
@@ -258,11 +258,11 @@ function ResumoMesCard({ resumo }: { resumo: DreMensalResponse }) {
               </p>
             </div>
             <div>
-              <p className="text-xs text-muted-foreground">Vs. mes anterior</p>
+              <p className="text-xs text-muted-foreground">Vs. mês anterior</p>
               <VariacaoBadge pct={resumo.comparacao_mom.variacao_lucro_pct} />
             </div>
             <div>
-              <p className="text-xs text-muted-foreground">Vs. mesmo mes ano passado</p>
+              <p className="text-xs text-muted-foreground">Vs. mesmo mês ano passado</p>
               <VariacaoBadge pct={resumo.comparacao_yoy.variacao_lucro_pct} />
             </div>
             <div>
@@ -317,12 +317,12 @@ function AlertaMargemCriticaCard({
       );
       setResultadoTeste(
         r.enviado
-          ? `E-mail enviado (${r.quantidade} pedido(s) critico(s)).`
-          : r.motivo ?? "Nao enviado."
+          ? `E-mail enviado (${r.quantidade} pedido(s) crítico(s)).`
+          : r.motivo ?? "Não enviado."
       );
       onRefetch();
     } catch {
-      setResultadoTeste("Falha ao testar - confira se o backend esta rodando.");
+      setResultadoTeste("Falha ao testar - confira se o backend está rodando.");
     } finally {
       setTestando(false);
     }
@@ -334,7 +334,7 @@ function AlertaMargemCriticaCard({
         <CardContent className="flex flex-wrap items-center gap-3 py-4">
           <Bell className="size-4 shrink-0 text-muted-foreground" />
           <p className="text-sm text-muted-foreground">
-            Alerta diario de margem critica por e-mail ainda nao esta configurado. Preencha
+            Alerta diário de margem crítica por e-mail ainda não está configurado. Preencha
             ALERTAS_EMAIL_REMETENTE/ALERTAS_EMAIL_APP_PASSWORD e ALERTAS_EMAIL_ATIVO=1 no{" "}
             <code className="font-tabular">.env</code> do backend (ver CONTEXT.md).
           </p>
@@ -349,11 +349,11 @@ function AlertaMargemCriticaCard({
         <div className="flex items-center gap-2 text-sm">
           <Bell className="size-4 shrink-0 text-success" />
           <span>
-            Alerta de margem critica ativo · enviando pra{" "}
-            <span className="font-tabular">{status.email_destino}</span> ate{" "}
-            {status.horario_configurado} · ultimo resumo:{" "}
+            Alerta de margem crítica ativo · enviando pra{" "}
+            <span className="font-tabular">{status.email_destino}</span> até{" "}
+            {status.horario_configurado} · último resumo:{" "}
             {status.ultimo_resumo_enviado_em ?? "nenhum ainda"}
-            {status.ultimo_resumo_qtd_criticos ? ` (${status.ultimo_resumo_qtd_criticos} critico(s))` : ""}
+            {status.ultimo_resumo_qtd_criticos ? ` (${status.ultimo_resumo_qtd_criticos} crítico(s))` : ""}
           </span>
         </div>
         <div className="flex items-center gap-2">

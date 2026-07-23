@@ -100,7 +100,7 @@ export default function DrePage() {
           <div>
             <AlertTitle>Falha ao atualizar</AlertTitle>
             <AlertDescription>
-              {error.message} Mostrando o ultimo dado carregado com sucesso.
+              {error.message} Mostrando o último dado carregado com sucesso.
             </AlertDescription>
           </div>
         </Alert>
@@ -110,12 +110,12 @@ export default function DrePage() {
         <StatCard label="Pedidos pagos considerados" value={resumo.pedidos_pagos_considerados} />
         <StatCard label="Receita bruta" value={formatCurrencyBRL(resumo.receita_bruta_total)} />
         <StatCard
-          label="Lucro liquido"
+          label="Lucro líquido"
           value={formatCurrencyBRL(resumo.lucro_liquido_total)}
           valueClassName={resumo.lucro_liquido_total >= 0 ? "text-success" : "text-danger"}
         />
         <StatCard
-          label="Margem liquida geral"
+          label="Margem líquida geral"
           value={
             <MargemBadge status={resumo.margem_status_geral} value={resumo.margem_liquida_geral} />
           }
@@ -128,8 +128,8 @@ export default function DrePage() {
           <div>
             <AlertTitle>{resumo.pedidos_incompletos} pedido(s) pagos fora do resumo</AlertTitle>
             <AlertDescription>
-              Falta custo de algum SKU, deu erro no frete, ou a conciliacao com o pagamento ainda
-              nao foi confirmada. Veja a coluna &quot;Taxas MP extra&quot; de cada linha.
+              Falta custo de algum SKU, deu erro no frete, ou a conciliação com o pagamento ainda
+              não foi confirmada. Veja a coluna &quot;Taxas MP extra&quot; de cada linha.
             </AlertDescription>
           </div>
         </Alert>
@@ -150,7 +150,7 @@ export default function DrePage() {
 
       <Card>
         <CardHeader className="pb-2">
-          <CardTitle className="text-foreground">O que compoe a margem exibida na tabela?</CardTitle>
+          <CardTitle className="text-foreground">O que compõe a margem exibida na tabela?</CardTitle>
         </CardHeader>
         <CardContent className="flex flex-wrap gap-x-6 gap-y-2 pt-0">
           {data.componentes.disponiveis.map((c) => (
@@ -168,7 +168,7 @@ export default function DrePage() {
         <Alert>
           <AlertTriangle className="mt-0.5 size-4 shrink-0" />
           <div>
-            <AlertTitle>Sem custo fixo cadastrado para o periodo</AlertTitle>
+            <AlertTitle>Sem custo fixo cadastrado para o período</AlertTitle>
             <AlertDescription>
               A coluna &quot;Custo Fixo (rateado)&quot; fica em branco ate cadastrar em
               /custo-fixo no backend local.
@@ -187,9 +187,9 @@ export default function DrePage() {
                 <TableHead>Status</TableHead>
                 <TableHead className="min-w-48">Itens</TableHead>
                 <TableHead className="text-right">Receita</TableHead>
-                <TableHead className="text-right">Comissao ML</TableHead>
+                <TableHead className="text-right">Comissão ML</TableHead>
                 <TableHead className="text-right">Frete</TableHead>
-                <TableHead className="text-right">Compensacao Flex</TableHead>
+                <TableHead className="text-right">Compensação Flex</TableHead>
                 <TableHead className="text-right">Taxas MP extra</TableHead>
                 <TableHead className="text-right">Custo Produto</TableHead>
                 <TableHead className="text-right">Imposto</TableHead>
@@ -223,7 +223,7 @@ function OrderRow({ order }: { order: OrderDre }) {
       <TableRow className="text-muted-foreground line-through opacity-60">
         <TableCell className="font-tabular">{order.order_id}</TableCell>
         <TableCell className="font-tabular">{formatDate(order.date_created)}</TableCell>
-        <TableCell colSpan={12}>Venda nula (nao contabilizada)</TableCell>
+        <TableCell colSpan={12}>Venda nula (não contabilizada)</TableCell>
       </TableRow>
     );
   }
@@ -239,7 +239,7 @@ function OrderRow({ order }: { order: OrderDre }) {
             {item.quantity}x {item.title}{" "}
             <span className="text-muted-foreground">(SKU {item.sku ?? "—"})</span>
             {item.custo_unit === null && (
-              <span className="text-warning"> · custo nao encontrado</span>
+              <span className="text-warning"> · custo não encontrado</span>
             )}
           </div>
         ))}

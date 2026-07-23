@@ -40,7 +40,7 @@ def _read_dataframe(file_bytes: bytes, filename: str) -> pd.DataFrame:
         return pd.read_csv(buffer)
     if suffix in (".xls", ".xlsx"):
         return pd.read_excel(buffer)
-    raise ValueError(f"Formato nao suportado: '{suffix}'. Use .xls, .xlsx ou .csv")
+    raise ValueError(f"Formato não suportado: '{suffix}'. Use .xls, .xlsx ou .csv")
 
 
 def _resolve_source_path():
@@ -65,7 +65,7 @@ def _dataframe_to_costs(df: pd.DataFrame) -> dict:
     custo_col = _find_col(df.columns, _CUSTO_COL_CANDIDATES)
     if not sku_col or not custo_col:
         raise ValueError(
-            "Nao encontrei as colunas de SKU e/ou Custo nesse arquivo. "
+            "Não encontrei as colunas de SKU e/ou Custo nesse arquivo. "
             f"Colunas encontradas: {list(df.columns)}"
         )
     df = df[[sku_col, custo_col]].copy()
@@ -92,7 +92,7 @@ def save_erp_file(file_bytes: bytes, filename: str) -> int:
     custo_col = _find_col(df.columns, _CUSTO_COL_CANDIDATES)
     if not sku_col or not custo_col:
         raise ValueError(
-            "Nao encontrei as colunas de SKU e/ou Custo nesse arquivo. "
+            "Não encontrei as colunas de SKU e/ou Custo nesse arquivo. "
             f"Colunas encontradas: {list(df.columns)}"
         )
 
@@ -104,7 +104,7 @@ def save_erp_file(file_bytes: bytes, filename: str) -> int:
     df = df[df["sku"] != ""]
 
     if df.empty:
-        raise ValueError("O arquivo nao tem nenhuma linha valida de SKU + Custo.")
+        raise ValueError("O arquivo não tem nenhuma linha válida de SKU + Custo.")
 
     ERP_FILE_PATH.parent.mkdir(parents=True, exist_ok=True)
     df.to_excel(ERP_FILE_PATH, index=False)
@@ -155,7 +155,7 @@ def erp_file_info() -> dict:
             "exists": False,
             "origem": "arquivo local",
             "caminho": raw_configurado,
-            "erro": "Arquivo nao encontrado nesse caminho.",
+            "erro": "Arquivo não encontrado nesse caminho.",
         }
 
     if not ERP_FILE_PATH.exists():

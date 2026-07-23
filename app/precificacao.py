@@ -23,7 +23,7 @@ from .dre import classify_margem
 # CONTEXT.md) pra identificar cada modalidade de anuncio no endpoint de
 # listing_prices - 'gold_special' = Classico, 'gold_pro' = Premium.
 MODALIDADES = [
-    {"id": "classico", "label": "Classico", "listing_type_id": "gold_special"},
+    {"id": "classico", "label": "Clássico", "listing_type_id": "gold_special"},
     {"id": "premium", "label": "Premium", "listing_type_id": "gold_pro"},
 ]
 
@@ -65,19 +65,19 @@ def buscar_comissao_mlb(mlb_ou_link: str, preco_referencia: float = None) -> dic
     """
     mlb_id = extrair_mlb_id(mlb_ou_link)
     if not mlb_id:
-        return {"erro": "Nao foi possivel identificar o MLB no texto informado."}
+        return {"erro": "Não foi possível identificar o MLB no texto informado."}
 
     try:
         item = ml_client.get_item(mlb_id)
     except Exception as exc:
-        return {"erro": f"Falha ao buscar o anuncio {mlb_id}: {exc}"}
+        return {"erro": f"Falha ao buscar o anúncio {mlb_id}: {exc}"}
 
     category_id = item.get("category_id")
     item_price = item.get("price")
     item_title = item.get("title")
     if not category_id:
         return {
-            "erro": f"Anuncio {mlb_id} encontrado, mas sem category_id na resposta.",
+            "erro": f"Anúncio {mlb_id} encontrado, mas sem category_id na resposta.",
             "mlb_id": mlb_id,
             "item_title": item_title,
         }
@@ -86,8 +86,8 @@ def buscar_comissao_mlb(mlb_ou_link: str, preco_referencia: float = None) -> dic
     if not preco_consulta:
         return {
             "erro": (
-                f"Anuncio {mlb_id} encontrado (categoria {category_id}), mas sem preco pra "
-                "consultar a comissao - informe o Preco de Venda ou tente novamente."
+                f"Anúncio {mlb_id} encontrado (categoria {category_id}), mas sem preço pra "
+                "consultar a comissão - informe o Preço de Venda ou tente novamente."
             ),
             "mlb_id": mlb_id,
             "category_id": category_id,
@@ -98,7 +98,7 @@ def buscar_comissao_mlb(mlb_ou_link: str, preco_referencia: float = None) -> dic
         precos = ml_client.get_listing_prices(preco_consulta, category_id)
     except Exception as exc:
         return {
-            "erro": f"Falha ao buscar as taxas de comissao: {exc}",
+            "erro": f"Falha ao buscar as taxas de comissão: {exc}",
             "mlb_id": mlb_id,
             "category_id": category_id,
             "item_title": item_title,
@@ -133,9 +133,9 @@ def buscar_comissao_mlb(mlb_ou_link: str, preco_referencia: float = None) -> dic
 
     if resultado["comissao_classico_pct"] is None and resultado["comissao_premium_pct"] is None:
         resultado["erro"] = (
-            "A API respondeu, mas nao foi possivel identificar as taxas de Classico/Premium no "
-            "formato esperado (hipotese ainda nao confirmada - ver CONTEXT.md). Preencha as "
-            "comissoes manualmente."
+            "A API respondeu, mas não foi possível identificar as taxas de Clássico/Premium no "
+            "formato esperado (hipótese ainda não confirmada - ver CONTEXT.md). Preencha as "
+            "comissões manualmente."
         )
     return resultado
 
@@ -220,9 +220,9 @@ def _calcular_preco_modo_b(
 
     if denom <= 0:
         return None, (
-            "Meta inviavel com os custos e taxas informados: somando comissao, imposto, custo "
-            "operacional (e a margem desejada, se em %), o total passa de 100% da receita - nao "
-            "existe preco que bata essa meta. Reduza a margem desejada ou revise os custos "
+            "Meta inviável com os custos e taxas informados: somando comissão, imposto, custo "
+            "operacional (e a margem desejada, se em %), o total passa de 100% da receita - não "
+            "existe preço que bata essa meta. Reduza a margem desejada ou revise os custos "
             "percentuais."
         )
 
@@ -232,7 +232,7 @@ def _calcular_preco_modo_b(
         preco = (lucro_desejado_valor + custos_fixos_rs) / denom
 
     if preco <= 0:
-        return None, "O preco minimo calculado ficou zero ou negativo - revise os valores informados."
+        return None, "O preço mínimo calculado ficou zero ou negativo - revise os valores informados."
 
     return preco, None
 
@@ -266,7 +266,7 @@ def _montar_deducoes(r: dict, frete, custo_produto_total, embalagem, custo_opera
     if r.get("inviavel"):
         return []
     itens = [
-        {"label": "Comissao ML", "valor": r["comissao_rs"]},
+        {"label": "Comissão ML", "valor": r["comissao_rs"]},
         {"label": "Frete", "valor": round(frete, 2)},
         {"label": "Custo do Produto", "valor": round(custo_produto_total, 2)},
     ]
@@ -361,7 +361,7 @@ def calcular_precificacao(payload: dict) -> dict:
                 "preco_venda": None, "comissao_pct": comissao_pct, "lucro": None,
                 "margem_pct": None, "margem_status": None, "markup_pct": None, "roi_pct": None,
                 "inviavel": True,
-                "aviso": "Preencha o Preco de Venda ou o Lucro Desejado pra calcular.",
+                "aviso": "Preencha o Preço de Venda ou o Lucro Desejado pra calcular.",
                 "meta_referencia": None,
             }
 

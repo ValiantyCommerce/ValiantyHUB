@@ -46,7 +46,7 @@ def _seletor_periodo(periodo_atual, limit):
             links.append(f"<a style='padding:4px 10px' href='/dashboard?limit={limit}&periodo={cod}'>{label}</a>")
     return (
         "<div style='margin:12px 0'>"
-        "<span style='color:#666;font-size:0.9em'>Periodo dos graficos: </span>"
+        "<span style='color:#666;font-size:0.9em'>Período dos gráficos: </span>"
         + " ".join(links)
         + "</div>"
     )
@@ -55,13 +55,13 @@ def _seletor_periodo(periodo_atual, limit):
 def _grafico_composicao(composicao):
     """Barra empilhada: Receita Bruta vs para onde foi cada centavo."""
     partes = [
-        ("Comissao ML", composicao["comissao_ml"], "#c0392b"),
-        ("Frete liquido", composicao["frete_liquido"], "#e67e22"),
+        ("Comissão ML", composicao["comissao_ml"], "#c0392b"),
+        ("Frete líquido", composicao["frete_liquido"], "#e67e22"),
         ("Custo Produto", composicao["custo_produto"], "#8e44ad"),
         ("Taxas MP extra", composicao.get("taxas_mp_extra", 0), "#d35400"),
         ("Reembolsos", composicao.get("reembolsos", 0), "#e74c3c"),
         ("Imposto", composicao["imposto"], "#7f8c8d"),
-        ("Lucro Liquido", composicao["lucro_liquido"], "#1a7f37"),
+        ("Lucro Líquido", composicao["lucro_liquido"], "#1a7f37"),
     ]
     datasets = ",".join(
         "{label: %s, data: [%s], backgroundColor: %s, stack: 's'}"
@@ -100,14 +100,14 @@ def _grafico_margem(margem_series):
         "data: {"
         f"labels: {json.dumps(labels)},"
         "datasets: ["
-        "{type: 'line', label: 'Margem Liquida (%)', data: "
+        "{type: 'line', label: 'Margem Líquida (%)', data: "
         f"{json.dumps(margem_vals)}, borderColor: '#b8860b', backgroundColor: '#b8860b', "
         "yAxisID: 'y1', tension: 0.25},"
-        "{type: 'bar', label: 'Lucro Liquido (R$)', data: "
+        "{type: 'bar', label: 'Lucro Líquido (R$)', data: "
         f"{json.dumps(lucro_vals)}, backgroundColor: '#1a7f3766', yAxisID: 'y'}}"
         "]"
         "},"
-        "options: {plugins: {title: {display: true, text: 'Evolucao da margem liquida (%)'}},"
+        "options: {plugins: {title: {display: true, text: 'Evolução da margem líquida (%)'}},"
         "scales: {"
         "y: {beginAtZero: true, position: 'left', title: {display: true, text: 'R$'}},"
         "y1: {position: 'right', grid: {drawOnChartArea: false}, title: {display: true, text: '%'}}"
@@ -180,15 +180,15 @@ def _grafico_dispersao(ranking):
         "data: {datasets: [{label: 'Produtos', data: "
         f"{json.dumps(dados)}, backgroundColor: '#2563eb'}}]}},"
         "options: {plugins: {"
-        "title: {display: true, text: 'Preco de venda vs Margem de lucro (por SKU)'},"
+        "title: {display: true, text: 'Preço de venda vs Margem de lucro (por SKU)'},"
         "tooltip: {callbacks: {label: function(ctx) {"
         "var p = ctx.raw;"
-        "return p.title + ': preco ' + p.x.toFixed(2) + ' | margem ' + p.y.toFixed(1) + '%';"
+        "return p.title + ': preço ' + p.x.toFixed(2) + ' | margem ' + p.y.toFixed(1) + '%';"
         "}}}"
         "},"
         "scales: {"
-        "x: {title: {display: true, text: 'Preco medio de venda (R$)'}},"
-        "y: {title: {display: true, text: 'Margem liquida (%)'}}"
+        "x: {title: {display: true, text: 'Preço médio de venda (R$)'}},"
+        "y: {title: {display: true, text: 'Margem líquida (%)'}}"
         "}}"
         "});"
         "</script>"
@@ -211,10 +211,10 @@ def dashboard_page(limit: int = Query(50, le=50), periodo: str = Query("30d")):
     cards = "".join(
         [
             _kpi_card("Hoje", data["kpi_hoje"]),
-            _kpi_card("Ultimos 7 dias", data["kpi_semana"]),
-            _kpi_card("Ultimos 30 dias", data["kpi_mes"]),
-            _kpi_card("Ultimos 6 meses", data["kpi_6m"]),
-            _kpi_card("Ultimo 1 ano", data["kpi_1y"]),
+            _kpi_card("Últimos 7 dias", data["kpi_semana"]),
+            _kpi_card("Últimos 30 dias", data["kpi_mes"]),
+            _kpi_card("Últimos 6 meses", data["kpi_6m"]),
+            _kpi_card("Último ano", data["kpi_1y"]),
         ]
     )
 
@@ -224,8 +224,8 @@ def dashboard_page(limit: int = Query(50, le=50), periodo: str = Query("30d")):
         alerta_criticos = (
             "<div style='border:1px solid #c0392b;border-radius:8px;padding:14px;"
             "background:#fdecea;margin-top:12px'>"
-            f"<b style='color:#c0392b'>{contagem['critica']} pedido(s) com margem critica</b> "
-            "no historico - vale revisar preco, frete ou custo desses produtos."
+            f"<b style='color:#c0392b'>{contagem['critica']} pedido(s) com margem crítica</b> "
+            "no histórico - vale revisar preço, frete ou custo desses produtos."
             "</div>"
         )
 
@@ -246,7 +246,7 @@ def dashboard_page(limit: int = Query(50, le=50), periodo: str = Query("30d")):
         )
     else:
         graficos_html = (
-            "<p style='color:#888'>Sem pedidos pagos nesse periodo pra montar os graficos.</p>"
+            "<p style='color:#888'>Sem pedidos pagos nesse período pra montar os gráficos.</p>"
         )
 
     ranking_rows = []
@@ -266,7 +266,7 @@ def dashboard_page(limit: int = Query(50, le=50), periodo: str = Query("30d")):
         )
     ranking_table = (
         "<table border='1' cellpadding='6' style='border-collapse:collapse'>"
-        "<tr><th>SKU</th><th>Produto</th><th>Pedidos</th><th>Qtd</th><th>Preco medio</th>"
+        "<tr><th>SKU</th><th>Produto</th><th>Pedidos</th><th>Qtd</th><th>Preço médio</th>"
         "<th>Receita</th><th>Lucro</th><th>Margem</th><th>Classe ABC</th></tr>"
         + "".join(ranking_rows)
         + "</table>"
@@ -279,8 +279,8 @@ def dashboard_page(limit: int = Query(50, le=50), periodo: str = Query("30d")):
         "<script src='https://cdn.jsdelivr.net/npm/chart.js'></script></head>"
         "<h1>Dashboard DRE</h1>"
         f"<p style='color:#666'>{_fmt_sync_status()} - lido direto do banco local "
-        "(instantaneo); recarrega sozinho a cada 60s so relendo o banco. "
-        f"Historico total: {data['total_pedidos_historico']} pedido(s) pagos.</p>"
+        "(instantâneo); recarrega sozinho a cada 60s só relendo o banco. "
+        f"Histórico total: {data['total_pedidos_historico']} pedido(s) pagos.</p>"
         f"{alerta_criticos}"
         f"<div style='display:flex;gap:16px;margin:16px 0;flex-wrap:wrap'>{cards}</div>"
         f"{seletor}"
@@ -289,7 +289,7 @@ def dashboard_page(limit: int = Query(50, le=50), periodo: str = Query("30d")):
         f"{ranking_table}"
         "<p style='margin-top:16px'><a href='/orders'>Ver tabela de pedidos</a> | "
         "<a href='/erp'>Atualizar custos do ERP</a> | "
-        "<a href='/custo-fixo'>Custo Fixo e Ponto de Equilibrio</a> | "
+        "<a href='/custo-fixo'>Custo Fixo e Ponto de Equilíbrio</a> | "
         f"<a href='/sync?next=/dashboard%3Flimit%3D{limit}%26periodo%3D{periodo}'>Sincronizar agora com o Mercado Livre</a></p>"
     )
 

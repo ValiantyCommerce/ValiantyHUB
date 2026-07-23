@@ -72,9 +72,9 @@ export function QuickStats() {
         className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4"
       >
         <KpiHeroCard label="Faturamento hoje" kpi={data.kpi_hoje} comparativo="vs. ontem" />
-        <KpiHeroCard label="Ultimos 7 dias" kpi={data.kpi_7d} comparativo="vs. 7 dias anteriores" />
-        <KpiHeroCard label="Ultimos 30 dias" kpi={data.kpi_30d} comparativo="vs. 30 dias anteriores" />
-        <KpiHeroCard label="Ano corrente (YTD)" kpi={data.kpi_ytd} comparativo="vs. mesmo periodo do ano passado" />
+        <KpiHeroCard label="Últimos 7 dias" kpi={data.kpi_7d} comparativo="vs. 7 dias anteriores" />
+        <KpiHeroCard label="Últimos 30 dias" kpi={data.kpi_30d} comparativo="vs. 30 dias anteriores" />
+        <KpiHeroCard label="Ano corrente (YTD)" kpi={data.kpi_ytd} comparativo="vs. mesmo período do ano passado" />
       </motion.div>
 
       <motion.div variants={itemVariants} initial="hidden" animate="show">
@@ -82,7 +82,7 @@ export function QuickStats() {
           <CardHeader className="flex-row flex-wrap items-center justify-between gap-3 space-y-0">
             <div className="flex items-center gap-2">
               <Activity className="size-3.5 text-accent-2" />
-              <CardTitle>Faturamento diario</CardTitle>
+              <CardTitle>Faturamento diário</CardTitle>
               <LiveDot />
             </div>
             <Tabs value={range} onValueChange={(v) => setRange(v as LobbyRange)}>
@@ -98,13 +98,13 @@ export function QuickStats() {
           <CardContent className="pt-0">
             <div className="mb-3 flex flex-wrap items-center gap-x-6 gap-y-1 text-xs text-muted-foreground">
               <span>
-                Pedidos no periodo:{" "}
+                Pedidos no período:{" "}
                 <span className="font-tabular font-semibold text-foreground">
                   {formatNumber(data.pedidos_periodo)}
                 </span>
               </span>
               <span>
-                Ticket medio:{" "}
+                Ticket médio:{" "}
                 <span className="font-tabular font-semibold text-foreground">
                   {formatCurrencyBRL(data.ticket_medio_periodo)}
                 </span>

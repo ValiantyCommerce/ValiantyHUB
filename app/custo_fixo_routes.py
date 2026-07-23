@@ -82,22 +82,22 @@ N_EXTRAS = 5
 def _campo_aliquota(valor, efetiva_pct, origem, mes_fallback_usado):
     valor_fmt = "" if valor is None else f"{valor:g}"
     origem_label = {
-        "salvo": "cadastrada pra este mes",
-        "fallback": f"herdada de {_label_mes(mes_fallback_usado)} (nenhuma cadastrada pra este mes)",
-        "padrao_env": "padrao fixo do sistema (TAX_RATE no .env) - nenhuma aliquota cadastrada ainda",
+        "salvo": "cadastrada pra este mês",
+        "fallback": f"herdada de {_label_mes(mes_fallback_usado)} (nenhuma cadastrada pra este mês)",
+        "padrao_env": "padrão fixo do sistema (TAX_RATE no .env) - nenhuma alíquota cadastrada ainda",
     }.get(origem, origem)
     return (
         "<div style='margin:14px 0;padding:12px;border:1px solid #ddd;border-radius:8px;max-width:420px'>"
-        "<label style='display:block;font-weight:bold'>Aliquota efetiva de imposto (%)</label>"
+        "<label style='display:block;font-weight:bold'>Alíquota efetiva de imposto (%)</label>"
         "<div style='font-size:0.8em;color:#666;margin-bottom:4px'>"
-        "Alicota REAL que voce paga (Simples Nacional/MEI) - nao e mais fixa em 4%: "
-        "depende da sua receita acumulada dos ultimos 12 meses (RBT12). Confirme com seu "
-        "contador ou no DAS mais recente. Deixe em branco pra continuar usando a que ja "
-        "esta valendo (ver abaixo).</div>"
+        "Alíquota REAL que você paga (Simples Nacional/MEI) - não é mais fixa em 4%: "
+        "depende da sua receita acumulada dos últimos 12 meses (RBT12). Confirme com seu "
+        "contador ou no DAS mais recente. Deixe em branco pra continuar usando a que já "
+        "está valendo (ver abaixo).</div>"
         f"<input type='number' step='0.01' min='0' max='100' name='aliquota_imposto_pct' "
         f"value='{valor_fmt}' placeholder='ex: 4.92' style='width:120px' /> %"
         f"<div style='font-size:0.8em;color:#666;margin-top:6px'>"
-        f"Em uso agora pra este mes: <b>{efetiva_pct:.2f}%</b> ({origem_label})</div>"
+        f"Em uso agora pra este mês: <b>{efetiva_pct:.2f}%</b> ({origem_label})</div>"
         "</div>"
     )
 
@@ -143,7 +143,7 @@ def _seletor_mes(mes: str):
     anterior = _somar_mes(mes, -1)
     proximo = _somar_mes(mes, 1)
     hoje = _mes_atual()
-    voltar_hoje = "" if mes == hoje else f" | <a href='/custo-fixo?mes={hoje}'>Voltar pro mes atual</a>"
+    voltar_hoje = "" if mes == hoje else f" | <a href='/custo-fixo?mes={hoje}'>Voltar pro mês atual</a>"
     return (
         "<div style='margin:10px 0'>"
         f"<a href='/custo-fixo?mes={anterior}'>&larr; {_label_mes(anterior)}</a>"
@@ -165,9 +165,9 @@ def _resultado_html(mes: str, totais: dict, dados_mes: dict):
     if dados_mes["usou_fallback_historico"]:
         aviso_periodo = (
             "<p style='color:#a60'>Sem vendas registradas em "
-            f"{_label_mes(mes)} ainda - usando o historico completo "
-            f"({dados_mes['total_pedidos_historico']} pedido(s)) como referencia pra "
-            "margem de contribuicao e o rateio por produto.</p>"
+            f"{_label_mes(mes)} ainda - usando o histórico completo "
+            f"({dados_mes['total_pedidos_historico']} pedido(s)) como referência pra "
+            "margem de contribuição e o rateio por produto.</p>"
         )
 
     def _bloco_pe(titulo, pe, ajuda):
@@ -177,9 +177,9 @@ def _resultado_html(mes: str, totais: dict, dados_mes: dict):
             corpo = (
                 f"<p style='font-size:1.3em;font-weight:bold'>{_fmt(pe['pe_reais'])}"
                 f" <span style='font-size:0.6em;font-weight:normal;color:#666'>"
-                f"({pe['pe_pedidos']:g} pedido(s)/mes, no ritmo atual)</span></p>"
-                f"<p style='color:#666;font-size:0.85em'>Margem de contribuicao: "
-                f"{pe['margem_contribuicao_pct']:.1f}% | Ticket medio: {_fmt(pe['ticket_medio'])}</p>"
+                f"({pe['pe_pedidos']:g} pedido(s)/mês, no ritmo atual)</span></p>"
+                f"<p style='color:#666;font-size:0.85em'>Margem de contribuição: "
+                f"{pe['margem_contribuicao_pct']:.1f}% | Ticket médio: {_fmt(pe['ticket_medio'])}</p>"
             )
         return (
             "<div style='border:1px solid #ddd;border-radius:8px;padding:14px;flex:1'>"
@@ -192,23 +192,23 @@ def _resultado_html(mes: str, totais: dict, dados_mes: dict):
     pe_html = (
         "<div style='display:flex;gap:16px;margin:14px 0;flex-wrap:wrap'>"
         + _bloco_pe(
-            "Ponto de Equilibrio Contabil",
+            "Ponto de Equilíbrio Contábil",
             pe_contabil,
-            "Considera todos os custos fixos, inclusive depreciacao.",
+            "Considera todos os custos fixos, inclusive depreciação.",
         )
         + _bloco_pe(
-            "Ponto de Equilibrio Financeiro",
+            "Ponto de Equilíbrio Financeiro",
             pe_financeiro,
-            "Exclui depreciacao (nao gera saida real de caixa).",
+            "Exclui depreciação (não gera saída real de caixa).",
         )
         + "</div>"
     )
 
     totais_html = (
         "<div style='display:flex;gap:24px;margin:14px 0;font-size:1.05em'>"
-        f"<div>Custo fixo total (contabil): <b>{_fmt(totais['total_contabil'])}</b></div>"
+        f"<div>Custo fixo total (contábil): <b>{_fmt(totais['total_contabil'])}</b></div>"
         f"<div>Custo fixo total (financeiro): <b>{_fmt(totais['total_financeiro'])}</b></div>"
-        f"<div style='color:#666'>Depreciacao: {_fmt(totais['depreciacao'])}</div>"
+        f"<div style='color:#666'>Depreciação: {_fmt(totais['depreciacao'])}</div>"
         "</div>"
     )
 
@@ -235,18 +235,18 @@ def _resultado_html(mes: str, totais: dict, dados_mes: dict):
         + "".join(linhas)
         + "</table>"
         if linhas
-        else "<p style='color:#888'>Sem produtos vendidos no periodo de referencia pra ratear.</p>"
+        else "<p style='color:#888'>Sem produtos vendidos no período de referência pra ratear.</p>"
     )
 
     return (
         f"{totais_html}"
         f"{aviso_periodo}"
-        "<h3>Ponto de equilibrio</h3>"
+        "<h3>Ponto de equilíbrio</h3>"
         f"{pe_html}"
         "<h3 style='margin-top:20px'>Custo fixo rateado por produto "
         "<span style='font-size:0.7em;font-weight:normal;color:#666'>"
-        "(proporcional a participacao de cada produto na receita - rateio contabil, "
-        "inclui depreciacao)</span></h3>"
+        "(proporcional à participação de cada produto na receita - rateio contábil, "
+        "inclui depreciação)</span></h3>"
         f"{tabela_rateio}"
     )
 
@@ -262,8 +262,8 @@ def custo_fixo_page(mes: str = None):
         if anterior:
             registro = anterior
             origem_aviso = (
-                f"<p style='color:#666'>Ainda nao ha calculo salvo pra {_label_mes(mes)} - "
-                "campos pre-preenchidos com os valores do ultimo mes salvo "
+                f"<p style='color:#666'>Ainda não há cálculo salvo pra {_label_mes(mes)} - "
+                "campos pré-preenchidos com os valores do último mês salvo "
                 f"({_label_mes(anterior['mes_referencia'])}). Ajuste o que mudou e clique em "
                 "calcular.</p>"
             )
@@ -289,14 +289,14 @@ def custo_fixo_page(mes: str = None):
     else:
         resultado_html = (
             "<p style='color:#888'>Preencha os campos e clique em 'Salvar e calcular' "
-            "pra ver o custo fixo total, o ponto de equilibrio e o rateio por produto.</p>"
+            "pra ver o custo fixo total, o ponto de equilíbrio e o rateio por produto.</p>"
         )
 
     return HTMLResponse(
         "<h1>Calculadora de Custo Fixo</h1>"
-        "<p style='color:#666;max-width:700px'>Custo fixo e tudo que voce paga todo mes "
-        "independente do volume de vendas (aluguel, pro-labore, softwares, etc.). Preencha "
-        "os campos abaixo uma vez por mes e ajuste so quando algo mudar.</p>"
+        "<p style='color:#666;max-width:700px'>Custo fixo é tudo que você paga todo mês "
+        "independente do volume de vendas (aluguel, pró-labore, softwares, etc.). Preencha "
+        "os campos abaixo uma vez por mês e ajuste só quando algo mudar.</p>"
         f"{seletor}"
         f"{origem_aviso}"
         f"{form_html}"

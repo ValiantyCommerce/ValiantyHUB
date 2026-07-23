@@ -28,7 +28,7 @@ export default async function GroupPage({ params }: { params: Promise<{ group: s
       </div>
 
       {modules.length === 0 ? (
-        <p className="text-sm text-muted-foreground">Nenhum modulo cadastrado neste grupo ainda.</p>
+        <p className="text-sm text-muted-foreground">Nenhum módulo cadastrado neste grupo ainda.</p>
       ) : (
         <AnimatedModuleGrid modules={modules} />
       )}

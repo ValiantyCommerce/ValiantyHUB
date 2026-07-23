@@ -81,15 +81,15 @@ def _montar_email(resumo: dict) -> MIMEText:
         for p in resumo["pedidos"]
     )
     corpo = (
-        f"Valianty HUB - Alerta de margem critica\n\n"
-        f"{resumo['quantidade']} pedido(s) pago(s) nas ultimas 24h ficaram com margem liquida "
-        f"critica (abaixo de 8%, zero ou negativa).\n\n"
+        f"Valianty HUB - Alerta de margem crítica\n\n"
+        f"{resumo['quantidade']} pedido(s) pago(s) nas últimas 24h ficaram com margem líquida "
+        f"crítica (abaixo de 8%, zero ou negativa).\n\n"
         f"{linhas_txt}\n\n"
-        f"Lucro liquido somado desses pedidos: {_fmt_moeda(resumo['lucro_total'])}\n\n"
-        f"Veja o detalhe completo em /orders (ou no modulo DRE do HUB)."
+        f"Lucro líquido somado desses pedidos: {_fmt_moeda(resumo['lucro_total'])}\n\n"
+        f"Veja o detalhe completo em /orders (ou no módulo DRE do HUB)."
     )
     msg = MIMEText(corpo, _charset="utf-8")
-    msg["Subject"] = f"[Valianty HUB] {resumo['quantidade']} pedido(s) com margem critica hoje"
+    msg["Subject"] = f"[Valianty HUB] {resumo['quantidade']} pedido(s) com margem crítica hoje"
     msg["From"] = settings.ALERTAS_EMAIL_REMETENTE
     msg["To"] = settings.ALERTAS_EMAIL_DESTINO
     return msg
@@ -116,19 +116,19 @@ def verificar_e_enviar(agora: datetime = None) -> dict:
     if not settings.ALERTAS_EMAIL_ATIVO:
         return {"enviado": False, "motivo": "alerta desligado (ALERTAS_EMAIL_ATIVO=0)"}
     if not (settings.ALERTAS_EMAIL_DESTINO and settings.ALERTAS_EMAIL_REMETENTE and settings.ALERTAS_EMAIL_APP_PASSWORD):
-        return {"enviado": False, "motivo": "e-mail de destino/remetente/senha de app nao configurados no .env"}
+        return {"enviado": False, "motivo": "e-mail de destino/remetente/senha de app não configurados no .env"}
     if not _hora_configurada_ja_passou(agora):
-        return {"enviado": False, "motivo": "ainda nao chegou o horario configurado hoje"}
+        return {"enviado": False, "motivo": "ainda não chegou o horário configurado hoje"}
     if _ja_enviado_hoje(hoje_str):
-        return {"enviado": False, "motivo": "resumo de hoje ja foi enviado"}
+        return {"enviado": False, "motivo": "resumo de hoje já foi enviado"}
 
     resumo = montar_resumo(agora)
     if resumo["quantidade"] == 0:
-        # Decisao default (documentada acima): nao manda e-mail "tudo bem"
-        # todo dia - mas marca o dia como "conferido" pra nao ficar
+        # Decisão default (documentada acima): não manda e-mail "tudo bem"
+        # todo dia - mas marca o dia como "conferido" pra não ficar
         # checando de novo a cada 10 min o dia inteiro.
         storage.save_alerta_state(ok=True, error=None, qtd_criticos=0, data_local=hoje_str)
-        return {"enviado": False, "motivo": "nenhum pedido critico nas ultimas 24h"}
+        return {"enviado": False, "motivo": "nenhum pedido crítico nas últimas 24h"}
 
     try:
         enviar_email_resumo(resumo)

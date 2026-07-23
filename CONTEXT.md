@@ -4,7 +4,25 @@
 > Ele resume decisões, descobertas e o estado atual pra não repetir trabalho
 > já feito (principalmente investigações que exigiram dados reais da API).
 
-## Calculadora de Precificacao - 22/07/2026 (nova feature, `/precificacao`)
+## Regra fixa: acentuação e ortografia (obrigatória, definida 22/07/2026)
+
+**Todo texto em português no projeto usa acentuação e ç corretos - nunca
+texto "sem acento" tipo "nao", "voce", "comissao", "precificacao".** Vale
+pra qualquer string visível ao usuário (labels, títulos, mensagens de erro/
+aviso, texto de botão, placeholder, e-mail enviado, conteúdo exportado em
+Excel/CSV/PDF) e também pra comentários/docstrings do código daqui pra
+frente. Motivo: revisão feita em 22/07/2026 encontrou esse padrão espalhado
+por `app/labels.py`, várias rotas HTML legadas (`orders.py`,
+`dashboard_routes.py`, `custo_fixo_routes.py`, `conciliacao_routes.py`,
+`auth.py`, `erp.py`, `main.py`), `app/custo_fixo.py` (categorias/ajuda do
+formulário), `app/precificacao.py`, `app/export_service.py` e praticamente
+todas as páginas/componentes do HUB em `web/` - tudo corrigido nessa
+revisão. Esse texto sem acento vinha do próprio Claude escrevendo em
+ambientes que historicamente tiveram problema de encoding com sessões
+anteriores; a partir de agora, sempre escrever com acentuação completa
+(á, à, â, ã, é, ê, í, ó, ô, õ, ú, ç), inclusive em textos novos.
+
+## Calculadora de Precificação - 22/07/2026 (nova feature, `/precificacao`)
 
 Pedido do usuario: uma ferramenta pra decidir o preco de venda de um
 produto (novo ou ja cadastrado) no Mercado Livre ANTES de publicar ou

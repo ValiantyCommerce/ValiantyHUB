@@ -22,7 +22,7 @@ def erp_page():
         )
     elif info.get("origem") == "arquivo local":
         status = (
-            f"<p style='color:red'>Nao encontrei o arquivo configurado em ERP_SOURCE_PATH: "
+            f"<p style='color:red'>Não encontrei o arquivo configurado em ERP_SOURCE_PATH: "
             f"<code>{info['caminho']}</code></p>"
             f"<p style='color:#a60'>{info.get('erro', '')} Confira o caminho no .env.</p>"
         )
@@ -32,16 +32,16 @@ def erp_page():
     return HTMLResponse(
         "<h1>Custo do Produto (ERP)</h1>"
         f"{status}"
-        "<p style='color:#666'>Se voce configurou ERP_SOURCE_PATH no .env, o sistema le "
-        "esse arquivo direto do seu computador toda vez que a pagina carrega - basta "
-        "salvar a planilha atualizada nesse caminho. O upload abaixo so e usado como "
+        "<p style='color:#666'>Se você configurou ERP_SOURCE_PATH no .env, o sistema lê "
+        "esse arquivo direto do seu computador toda vez que a página carrega - basta "
+        "salvar a planilha atualizada nesse caminho. O upload abaixo só é usado como "
         "alternativa/fallback.</p>"
         "<form method='post' action='/erp/upload' enctype='multipart/form-data'>"
         "<p>Enviar planilha manualmente (.xls, .xlsx ou .csv):</p>"
         "<input type='file' name='file' accept='.xls,.xlsx,.csv' required />"
         "<button type='submit'>Enviar</button>"
         "</form>"
-        "<p style='margin-top:12px'><a href='/custo-fixo'>Custo Fixo e Ponto de Equilibrio</a> | "
+        "<p style='margin-top:12px'><a href='/custo-fixo'>Custo Fixo e Ponto de Equilíbrio</a> | "
         "<a href='/'>Voltar</a></p>"
     )
 

@@ -3,9 +3,9 @@ import { formatPercent } from "@/lib/format";
 import type { MargemStatus } from "@/lib/types";
 
 const LABELS: Record<MargemStatus, string> = {
-  saudavel: "Saudavel",
-  atencao: "Atencao",
-  critica: "Critica",
+  saudavel: "Saudável",
+  atencao: "Atenção",
+  critica: "Crítica",
 };
 
 const VARIANTS: Record<MargemStatus, "success" | "warning" | "danger"> = {
@@ -36,13 +36,13 @@ export function MargemLegend() {
   return (
     <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
       <span className="flex items-center gap-1.5">
-        <span className="size-2 rounded-full bg-success" /> Saudavel (a partir de 12,01%)
+        <span className="size-2 rounded-full bg-success" /> Saudável (a partir de 12,01%)
       </span>
       <span className="flex items-center gap-1.5">
-        <span className="size-2 rounded-full bg-warning" /> Atencao (8% a 12%)
+        <span className="size-2 rounded-full bg-warning" /> Atenção (8% a 12%)
       </span>
       <span className="flex items-center gap-1.5">
-        <span className="size-2 rounded-full bg-danger" /> Critica (abaixo de 8%)
+        <span className="size-2 rounded-full bg-danger" /> Crítica (abaixo de 8%)
       </span>
     </div>
   );

@@ -38,15 +38,15 @@ CANAL_LABELS = {
     "self_service": "Flex",
     "fulfillment": "Full",
     "cross_docking": "Coleta",
-    "drop_off": "Correios/Agencia",
-    "xd_drop_off": "Correios/Agencia",
-    None: "Nao identificado",
+    "drop_off": "Correios/Agência",
+    "xd_drop_off": "Correios/Agência",
+    None: "Não identificado",
 }
 
 
 def classify_canal(logistic_type):
     """Nome amigavel do canal de envio a partir do 'logistic_type' bruto."""
-    return CANAL_LABELS.get(logistic_type, logistic_type or "Nao identificado")
+    return CANAL_LABELS.get(logistic_type, logistic_type or "Não identificado")
 
 
 def classify_margem(margem_pct):

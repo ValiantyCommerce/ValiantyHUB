@@ -20,7 +20,7 @@ export function SyncStatusBanner({ status }: { status: SyncStatus | null }) {
         <span>{formatSyncLabel(status)}</span>
       )}
       {status?.ultimo_erro && (
-        <span className="text-warning">· aviso na ultima sincronizacao: {status.ultimo_erro}</span>
+        <span className="text-warning">· aviso na última sincronização: {status.ultimo_erro}</span>
       )}
     </div>
   );

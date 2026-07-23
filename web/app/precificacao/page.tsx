@@ -102,18 +102,18 @@ export default function PrecificacaoPage() {
   const [lucroDesejadoValor, setLucroDesejadoValor] = useState("");
   const [lucroDesejadoModo, setLucroDesejadoModo] = useState<ModoValor>("percentual");
 
-  // Preco de Venda e Lucro Desejado sao mutuamente exclusivos - preencher
-  // um trava o outro (fica desabilitado), so libera de novo apagando o que
-  // foi preenchido primeiro (pedido do usuario, 22/07/2026).
+  // Preço de Venda e Lucro Desejado são mutuamente exclusivos - preencher
+  // um trava o outro (fica desabilitado), só libera de novo apagando o que
+  // foi preenchido primeiro (pedido do usuário, 22/07/2026).
   const precoVendaPreenchido = precoVenda.trim() !== "";
   const lucroDesejadoPreenchido = lucroDesejadoValor.trim() !== "";
 
-  // --- busca de comissao via MLB ---
+  // --- busca de comissão via MLB ---
   const [mlbLoading, setMlbLoading] = useState(false);
   const [mlbInfo, setMlbInfo] = useState<PrecificacaoMlbInfo | null>(null);
   const [mlbError, setMlbError] = useState<string | null>(null);
 
-  // --- calculo + historico ---
+  // --- cálculo + histórico ---
   const [resultado, setResultado] = useState<PrecificacaoCalcularResponse["resultado"] | null>(null);
   const [historico, setHistorico] = useState<PrecificacaoHistoricoItem[]>([]);
   const [historicoLoading, setHistoricoLoading] = useState(true);
@@ -133,7 +133,7 @@ export default function PrecificacaoPage() {
       })
       .catch((err: unknown) => {
         if (cancelled) return;
-        setHistoricoError(err instanceof ApiError ? err : new ApiError("Erro ao carregar historico."));
+        setHistoricoError(err instanceof ApiError ? err : new ApiError("Erro ao carregar histórico."));
       })
       .finally(() => {
         if (cancelled) return;
@@ -172,7 +172,7 @@ export default function PrecificacaoPage() {
         }
       }
     } catch (err) {
-      setMlbError(err instanceof ApiError ? err.message : "Erro ao buscar dados do anuncio.");
+      setMlbError(err instanceof ApiError ? err.message : "Erro ao buscar dados do anúncio.");
     } finally {
       setMlbLoading(false);
     }
@@ -204,7 +204,7 @@ export default function PrecificacaoPage() {
       setResultado(res.resultado);
       setHistorico(res.historico);
     } catch (err) {
-      setCalcError(err instanceof ApiError ? err : new ApiError("Erro ao calcular precificacao."));
+      setCalcError(err instanceof ApiError ? err : new ApiError("Erro ao calcular precificação."));
     } finally {
       setCalculando(false);
     }
@@ -218,7 +218,7 @@ export default function PrecificacaoPage() {
       );
       setHistorico(res.historico);
     } catch {
-      // falha silenciosa nao esconde nada critico - o item so continua na lista,
+      // falha silenciosa não esconde nada crítico - o item só continua na lista,
       // a pessoa pode tentar de novo.
     } finally {
       setApagandoId(null);
@@ -229,13 +229,13 @@ export default function PrecificacaoPage() {
     <div className="mx-auto max-w-6xl space-y-6">
       <div className="flex items-center gap-2">
         <Tag className="size-5 text-accent" />
-        <h1 className="text-lg font-semibold">Calculadora de Precificacao</h1>
+        <h1 className="text-lg font-semibold">Calculadora de Precificação</h1>
       </div>
       <p className="max-w-3xl text-sm text-muted-foreground">
-        Simule o preco de venda de um produto (novo ou ja cadastrado) no Mercado Livre, comparando o
-        resultado no anuncio Classico e no Premium lado a lado, antes de publicar ou reajustar.
-        Preencha o <b>Preco de Venda</b> pra ver a margem resultante, ou o <b>Lucro Desejado</b> pra
-        descobrir o preco minimo necessario - nunca preencha os dois como obrigatorios, o sistema
+        Simule o preço de venda de um produto (novo ou já cadastrado) no Mercado Livre, comparando o
+        resultado no anúncio Clássico e no Premium lado a lado, antes de publicar ou reajustar.
+        Preencha o <b>Preço de Venda</b> pra ver a margem resultante, ou o <b>Lucro Desejado</b> pra
+        descobrir o preço mínimo necessário - nunca preencha os dois como obrigatórios, o sistema
         decide sozinho qual conta fazer.
       </p>
 
@@ -256,8 +256,8 @@ export default function PrecificacaoPage() {
           </div>
 
           <div className="space-y-2 rounded-md border border-border p-3">
-            <FieldLabel ajuda="Cole o link do anuncio ou digite o MLB - pre-preenche as comissoes de Classico/Premium abaixo (voce continua podendo editar). Integracao ainda nao confirmada com um anuncio real, ver aviso apos a busca.">
-              Link ou MLB do anuncio (opcional)
+            <FieldLabel ajuda="Cole o link do anúncio ou digite o MLB - pré-preenche as comissões de Clássico/Premium abaixo (você continua podendo editar). Integração ainda não confirmada com um anúncio real, ver aviso após a busca.">
+              Link ou MLB do anúncio (opcional)
             </FieldLabel>
             <div className="flex gap-2">
               <Input
@@ -267,7 +267,7 @@ export default function PrecificacaoPage() {
               />
               <Button variant="outline" onClick={handleBuscarMlb} disabled={mlbLoading || !linkMlb.trim()}>
                 <Search className="size-4" />
-                {mlbLoading ? "Buscando..." : "Buscar comissao"}
+                {mlbLoading ? "Buscando..." : "Buscar comissão"}
               </Button>
             </div>
             {mlbError && (
@@ -279,7 +279,7 @@ export default function PrecificacaoPage() {
             {mlbInfo && !mlbInfo.erro && (
               <p className="text-xs text-success">
                 Encontrado: {mlbInfo.item_title ?? mlbInfo.mlb_id} (categoria {mlbInfo.category_id}) -
-                comissoes pre-preenchidas abaixo.
+                comissões pré-preenchidas abaixo.
               </p>
             )}
           </div>
@@ -293,7 +293,7 @@ export default function PrecificacaoPage() {
                     : "Preencha ISSO OU o Lucro Desejado ao lado, nunca os dois."
                 }
               >
-                Preco de Venda (R$)
+                Preço de Venda (R$)
               </FieldLabel>
               <Input
                 type="number"
@@ -312,8 +312,8 @@ export default function PrecificacaoPage() {
                 <FieldLabel
                   ajuda={
                     precoVendaPreenchido
-                      ? "Apague o Preco de Venda ao lado pra poder preencher este campo."
-                      : "Preencha ISSO OU o Preco de Venda ao lado, nunca os dois."
+                      ? "Apague o Preço de Venda ao lado pra poder preencher este campo."
+                      : "Preencha ISSO OU o Preço de Venda ao lado, nunca os dois."
                   }
                 >
                   Lucro Desejado
@@ -333,7 +333,7 @@ export default function PrecificacaoPage() {
             </div>
 
             <div className="space-y-1.5">
-              <FieldLabel ajuda="Custo UNITARIO - sera multiplicado pela quantidade do kit abaixo.">
+              <FieldLabel ajuda="Custo UNITÁRIO - será multiplicado pela quantidade do kit abaixo.">
                 Custo do Produto (R$)
               </FieldLabel>
               <Input
@@ -361,7 +361,7 @@ export default function PrecificacaoPage() {
             </div>
 
             <div className="space-y-1.5">
-              <FieldLabel ajuda="Quantas unidades do produto compoem o kit vendido.">Kit (Qtd)</FieldLabel>
+              <FieldLabel ajuda="Quantas unidades do produto compõem o kit vendido.">Kit (Qtd)</FieldLabel>
               <Input
                 type="number"
                 step="1"
@@ -407,7 +407,7 @@ export default function PrecificacaoPage() {
                 type="number"
                 step="0.01"
                 min="0"
-                placeholder={custoOperacionalModo === "percentual" ? "0,00 (% do preco)" : "0,00"}
+                placeholder={custoOperacionalModo === "percentual" ? "0,00 (% do preço)" : "0,00"}
                 className="font-tabular"
                 value={custoOperacionalValor}
                 onChange={(e) => setCustoOperacionalValor(e.target.value)}
@@ -415,8 +415,8 @@ export default function PrecificacaoPage() {
             </div>
 
             <div className="space-y-1.5">
-              <FieldLabel ajuda="So informativo - nao entra em nenhuma conta de lucro/margem.">
-                Antecipacao (%)
+              <FieldLabel ajuda="Só informativo - não entra em nenhuma conta de lucro/margem.">
+                Antecipação (%)
               </FieldLabel>
               <Input
                 type="number"
@@ -430,7 +430,7 @@ export default function PrecificacaoPage() {
             </div>
 
             <div className="space-y-1.5">
-              <FieldLabel>% Comissao Classico</FieldLabel>
+              <FieldLabel>% Comissão Clássico</FieldLabel>
               <Input
                 type="number"
                 step="0.01"
@@ -443,7 +443,7 @@ export default function PrecificacaoPage() {
             </div>
 
             <div className="space-y-1.5">
-              <FieldLabel>% Comissao Premium</FieldLabel>
+              <FieldLabel>% Comissão Premium</FieldLabel>
               <Input
                 type="number"
                 step="0.01"
@@ -465,10 +465,10 @@ export default function PrecificacaoPage() {
               <Alert>
                 <Info className="mt-0.5 size-4 shrink-0" />
                 <div>
-                  <AlertTitle>Regra de taxas do Full Super ainda nao confirmada</AlertTitle>
+                  <AlertTitle>Regra de taxas do Full Super ainda não confirmada</AlertTitle>
                   <AlertDescription>
-                    Este toggle e so informativo por enquanto - nenhum calculo acima muda com ele
-                    ligado (nao ha dado confirmado de como as taxas do programa Full Super funcionam
+                    Este toggle é só informativo por enquanto - nenhum cálculo acima muda com ele
+                    ligado (não há dado confirmado de como as taxas do programa Full Super funcionam
                     nesta conta). Consulte a{" "}
                     <a
                       href="https://vendedores.mercadolivre.com.br"
@@ -508,21 +508,21 @@ export default function PrecificacaoPage() {
             </h2>
           </div>
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-            <ModalidadeCard titulo="Classico" resultado={resultado.classico} />
+            <ModalidadeCard titulo="Clássico" resultado={resultado.classico} />
             <ModalidadeCard titulo="Premium" resultado={resultado.premium} />
           </div>
         </div>
       )}
 
       <div className="space-y-3">
-        <h2 className="text-sm font-semibold">Historico de simulacoes</h2>
+        <h2 className="text-sm font-semibold">Histórico de simulações</h2>
         {historicoLoading ? (
           <Skeleton className="h-40" />
         ) : historicoError ? (
           <ApiErrorAlert error={historicoError} onRetry={() => loadHistorico()} />
         ) : historico.length === 0 ? (
           <p className="text-sm text-muted-foreground">
-            Nenhuma simulacao calculada ainda - preencha o formulario acima e clique em &quot;Calcular
+            Nenhuma simulação calculada ainda - preencha o formulário acima e clique em &quot;Calcular
             e salvar&quot;.
           </p>
         ) : (
@@ -534,8 +534,8 @@ export default function PrecificacaoPage() {
                     <TableHead>Produto</TableHead>
                     <TableHead>Data</TableHead>
                     <TableHead>Modo</TableHead>
-                    <TableHead className="text-right">Preco Classico</TableHead>
-                    <TableHead>Margem Classico</TableHead>
+                    <TableHead className="text-right">Preço Clássico</TableHead>
+                    <TableHead>Margem Clássico</TableHead>
                     <TableHead className="text-right">Preco Premium</TableHead>
                     <TableHead>Margem Premium</TableHead>
                     <TableHead className="w-9" />
@@ -549,7 +549,7 @@ export default function PrecificacaoPage() {
                         {formatDateTime(new Date(h.created_at * 1000).toISOString())}
                       </TableCell>
                       <TableCell className="text-xs text-muted-foreground">
-                        {h.modo_usado === "A" ? "Preco → Margem" : "Margem → Preco"}
+                        {h.modo_usado === "A" ? "Preço → Margem" : "Margem → Preço"}
                       </TableCell>
                       <TableCell className="text-right font-tabular">
                         {formatCurrencyBRL(h.classico?.preco_venda)}
@@ -576,7 +576,7 @@ export default function PrecificacaoPage() {
                           className="size-7 text-muted-foreground hover:text-danger"
                           disabled={apagandoId === h.id}
                           onClick={() => handleApagarHistorico(h.id)}
-                          aria-label="Apagar simulacao"
+                          aria-label="Apagar simulação"
                         >
                           <Trash2 className="size-3.5" />
                         </Button>
@@ -617,13 +617,13 @@ function ModalidadeCard({
         ) : (
           <>
             <div className="flex items-baseline justify-between">
-              <span className="text-xs text-muted-foreground">Preco de venda</span>
+              <span className="text-xs text-muted-foreground">Preço de venda</span>
               <span className="font-tabular text-xl font-semibold">
                 {formatCurrencyBRL(resultado.preco_venda)}
               </span>
             </div>
             <p className="text-xs text-muted-foreground">
-              Comissao usada: <span className="font-tabular">{formatPercent(resultado.comissao_pct)}</span>
+              Comissão usada: <span className="font-tabular">{formatPercent(resultado.comissao_pct)}</span>
             </p>
 
             {resultado.meta_referencia && (

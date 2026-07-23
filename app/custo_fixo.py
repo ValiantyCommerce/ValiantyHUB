@@ -33,35 +33,35 @@ media simples entre SKUs).
 # 'depreciacao' fica separada de proposito: e a unica categoria que NAO
 # entra no Ponto de Equilibrio Financeiro (nao gera saida de caixa).
 CATEGORIAS = [
-    {"id": "aluguel_condominio", "label": "Aluguel / Condominio / IPTU",
-     "ajuda": "Espaco fisico: escritorio, loja, deposito de estoque."},
-    {"id": "salarios_fixos", "label": "Salarios fixos da equipe",
-     "ajuda": "Funcionarios administrativos/operacionais sem comissao."},
-    {"id": "pro_labore", "label": "Pro-labore (retirada dos socios)",
-     "ajuda": "O 'salario' de quem gerencia o negocio. Erro comum: esquecer de incluir."},
+    {"id": "aluguel_condominio", "label": "Aluguel / Condomínio / IPTU",
+     "ajuda": "Espaço físico: escritório, loja, depósito de estoque."},
+    {"id": "salarios_fixos", "label": "Salários fixos da equipe",
+     "ajuda": "Funcionários administrativos/operacionais sem comissão."},
+    {"id": "pro_labore", "label": "Pró-labore (retirada dos sócios)",
+     "ajuda": "O 'salário' de quem gerencia o negócio. Erro comum: esquecer de incluir."},
     {"id": "encargos_sociais", "label": "Encargos sociais (FGTS, INSS da folha fixa)",
      "ajuda": "Tributos sobre a folha de pagamento fixa."},
     {"id": "plataforma_software", "label": "Plataforma de e-commerce / Softwares / ERP / CRM",
-     "ajuda": "Mensalidade da loja virtual, licencas de software, ferramentas."},
-    {"id": "internet_telefone", "label": "Internet / Telefone / Hospedagem / Dominio",
-     "ajuda": "Comunicacao e infraestrutura online."},
-    {"id": "contabilidade_juridico", "label": "Contabilidade / Juridico",
-     "ajuda": "Mensalidade de escritorio de contabilidade ou assessoria juridica."},
-    {"id": "tarifas_bancarias", "label": "Tarifas bancarias / Anuidades de cartao",
-     "ajuda": "Manutencao de conta, anuidade de cartao corporativo."},
-    {"id": "marketing_fixo", "label": "Marketing (orcamento fixo mensal)",
-     "ajuda": "So entra aqui se for um valor FIXO definido por mes, independente do retorno."},
-    {"id": "depreciacao", "label": "Depreciacao (maquinas, computadores, moveis)",
-     "ajuda": "Desvalorizacao de equipamentos ao longo do tempo. Nao gera saida de caixa "
+     "ajuda": "Mensalidade da loja virtual, licenças de software, ferramentas."},
+    {"id": "internet_telefone", "label": "Internet / Telefone / Hospedagem / Domínio",
+     "ajuda": "Comunicação e infraestrutura online."},
+    {"id": "contabilidade_juridico", "label": "Contabilidade / Jurídico",
+     "ajuda": "Mensalidade de escritório de contabilidade ou assessoria jurídica."},
+    {"id": "tarifas_bancarias", "label": "Tarifas bancárias / Anuidades de cartão",
+     "ajuda": "Manutenção de conta, anuidade de cartão corporativo."},
+    {"id": "marketing_fixo", "label": "Marketing (orçamento fixo mensal)",
+     "ajuda": "Só entra aqui se for um valor FIXO definido por mês, independente do retorno."},
+    {"id": "depreciacao", "label": "Depreciação (máquinas, computadores, móveis)",
+     "ajuda": "Desvalorização de equipamentos ao longo do tempo. Não gera saída de caixa "
               "agora, mas deve ser provisionada pra troca futura - por isso fica de fora "
-              "do Ponto de Equilibrio Financeiro."},
+              "do Ponto de Equilíbrio Financeiro."},
     {"id": "reenvio_flex_reembolsado", "label": "Reenvio de pacote Flex (quando o ML reembolsa)",
-     "ajuda": "Quando o Mercado Livre reembolsa o envio Flex, voce paga uma empresa terceira "
-              "pra despachar o pacote de novo. Some aqui o total gasto com isso no mes "
-              "(pedido do usuario, 21/07/2026 - ver CONTEXT.md). Ainda nao ha identificacao "
-              "automatica de quais pedidos tiveram esse caso - o valor e digitado manualmente."},
+     "ajuda": "Quando o Mercado Livre reembolsa o envio Flex, você paga uma empresa terceira "
+              "pra despachar o pacote de novo. Some aqui o total gasto com isso no mês "
+              "(pedido do usuário, 21/07/2026 - ver CONTEXT.md). Ainda não há identificação "
+              "automática de quais pedidos tiveram esse caso - o valor é digitado manualmente."},
     {"id": "outros_fixos", "label": "Outros custos fixos",
-     "ajuda": "Seguranca, limpeza, manutencao ou qualquer outro gasto fixo nao listado acima."},
+     "ajuda": "Segurança, limpeza, manutenção ou qualquer outro gasto fixo não listado acima."},
 ]
 
 CATEGORIAS_IDS = [c["id"] for c in CATEGORIAS]
@@ -142,8 +142,8 @@ def calcular_ponto_equilibrio(custo_fixo_total: float, composicao: dict) -> dict
             "ticket_medio": None,
             "pe_reais": None,
             "pe_pedidos": None,
-            "aviso": "Sem vendas no periodo de referencia - nao da pra calcular a margem de "
-                     "contribuicao. Ajuste o periodo ou registre vendas antes de calcular.",
+            "aviso": "Sem vendas no período de referência - não dá pra calcular a margem de "
+                     "contribuição. Ajuste o período ou registre vendas antes de calcular.",
         }
 
     margem_contribuicao_pct = (lucro / receita) * 100
@@ -155,9 +155,9 @@ def calcular_ponto_equilibrio(custo_fixo_total: float, composicao: dict) -> dict
             "ticket_medio": ticket_medio,
             "pe_reais": None,
             "pe_pedidos": None,
-            "aviso": "A margem de contribuicao do periodo e zero ou negativa - cada venda "
-                     "adicional nao cobre nem os custos variaveis dela. Vender mais nao "
-                     "resolve sozinho: revise preco, frete ou custo dos produtos primeiro.",
+            "aviso": "A margem de contribuição do período é zero ou negativa - cada venda "
+                     "adicional não cobre nem os custos variáveis dela. Vender mais não "
+                     "resolve sozinho: revise preço, frete ou custo dos produtos primeiro.",
         }
 
     pe_reais = round(custo_fixo_total / (margem_contribuicao_pct / 100), 2) if custo_fixo_total > 0 else 0.0

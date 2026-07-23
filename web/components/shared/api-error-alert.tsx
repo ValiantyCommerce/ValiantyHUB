@@ -8,7 +8,7 @@ export function ApiErrorAlert({ error, onRetry }: { error: ApiError; onRetry: ()
     <Alert variant="danger">
       {error.offline ? <WifiOff className="mt-0.5 size-4 shrink-0" /> : <AlertTriangle className="mt-0.5 size-4 shrink-0" />}
       <div className="flex-1">
-        <AlertTitle>{error.offline ? "Backend indisponivel" : "Erro ao consultar dados"}</AlertTitle>
+        <AlertTitle>{error.offline ? "Backend indisponível" : "Erro ao consultar dados"}</AlertTitle>
         <AlertDescription className="mt-1">{error.message}</AlertDescription>
         <Button variant="outline" size="sm" className="mt-3" onClick={onRetry}>
           Tentar novamente
